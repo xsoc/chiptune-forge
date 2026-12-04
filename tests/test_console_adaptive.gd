@@ -1,0 +1,121 @@
+extends "res://tests/test_case.gd"
+## Adaptive states in the console players (ConsoleAdaptive and the players
+## that read its table).
+
+
+func _song() -> ChipSong:
+	var s := SongSettings.new()
+	s.vibes.assign(["happy"])
+	s.style = "platformer"
+	s.seed_text = "42"
+	return SongGenerator.generate(s)
+
+
+func test_levels_and_steps() -> void:
+	check_eq(ConsoleAdaptive.level_index("off"), 0, "off")
+	check_eq(ConsoleAdaptive.level_index("Mid"), 2, "names ignore case")
+	check_eq(ConsoleAdaptive.level_index(0.4), 1, "a gain picks the nearest level")
+	check_eq(ConsoleAdaptive.level_index(1.0), 3, "full")
+	check_eq(ConsoleAdaptive.steps_for(2.0), [5, 2], "2 dB steps: low -9 dB, mid -4 dB")
+	check_eq(ConsoleAdaptive.c_name("Boss fight!"), "BOSS_FIGHT_", "state names as C identifiers")
+
+
+func test_table_follows_feeds_and_states() -> void:
+	var song := _song()
+	var pce: PceSong = ExportJob.arrange("pce", song)
+	var table := ConsoleAdaptive.build(pce, 6, [5, 2])
+	check_eq(table["states"].size(), song.data["states"].size(), "every state")
+	check_eq(table["bars"][0], 0, "the first bar starts the song")
+	check_eq(table["total"], pce.total_frames(), "the song's length in frames")
+	check(not table["segments"].is_empty(), "segments of channel layers")
+	var data := ConsoleAdaptive.bytes(table)
+	check_eq(data.slice(0, 3).get_string_from_ascii(), "CFA", "magic")
+	var rt := ConsoleAdaptive.Runtime.new(data)
+	check_eq(rt.state_count, table["states"].size(), "states read back")
+	# Find the state named Tension, where the lead is off.
+	var names := ConsoleAdaptive.names_of(pce)
+	var tension := names.find("Tension")
+	check(tension >= 0, "Tension is a state")
+	check_eq(rt.state_for(0), 0, "intensity 0 picks the first state")
+	check_eq(rt.state_for(255), names.size() - 1, "full intensity picks the last")
+	rt.set_state(tension)
+	check_eq(rt.state, 255, "a bar rule waits for the bar")
+	var lead_channel := -1
+	for c in 6:
+		for s in pce.sources_at(pce.row_count / 2, c):
+			if str(song.data["layers"][0]["name"]) == "Lead" and song.data["layers"][0]["channels"].has(int(s)):
+				lead_channel = c
+	check(lead_channel >= 0, "some channel plays the lead mid-song")
+	var mid_frame := pce.frames_before(pce.row_count / 2)
+	for f in mid_frame:
+		rt.step()
+	check_eq(rt.state, tension, "the state landed")
+	check_eq(rt.att[lead_channel], ConsoleAdaptive.OFF, "Tension turns the lead off")
+	rt.clear_state()
+	check_eq(rt.att[lead_channel], 0, "clearing plays the song as arranged")
+
+
+func test_pce_driver_turns_channels_down() -> void:
+	var song := _song()
+	var pce: PceSong = ExportJob.arrange("pce", song)
+	var data := PceWriter.song_bytes(pce)
+	var plain := PceDriver.new(PcePsg.new(44100.0), data)
+	var adaptive := PceDriver.new(PcePsg.new(44100.0), data)
+	adaptive.adaptive = ConsoleAdaptive.Runtime.new(PceWriter.adaptive_bytes(pce))
+	plain.start()
+	adaptive.start()
+	var tension := ConsoleAdaptive.names_of(pce).find("Tension")
+	adaptive.adaptive.set_state(tension)
+	var quieter := 0
+	var louder := 0
+	for f in pce.total_frames():
+		plain.frame()
+		adaptive.frame()
+		for c in 6:
+			var a := int(plain.psg.channel_state(c)["control"]) & 0x1F
+			var b := int(adaptive.psg.channel_state(c)["control"]) & 0x1F
+			if b < a:
+				quieter += 1
+			elif b > a:
+				louder += 1
+	check(quieter > 0, "Tension turns some channels down (%d channel-frames)" % quieter)
+	check_eq(louder, 0, "and never turns one up")
+
+
+func test_state_header_and_runtime_source() -> void:
+	var pce: PceSong = ExportJob.arrange("pce", _song())
+	var header := ConsoleAdaptive.states_h(pce)
+	check(header.contains("#define CF_STATE_COMBAT 2"), "state numbers")
+	check(header.contains("#define CF_STATE_COUNT 4"), "state count")
+	check(ConsoleAdaptive.runtime_c().contains("void cf_set_intensity"), "the C runtime ships")
+	var main := PceWriter.main_c("t", 0, true)
+	check(main.contains("#define PCE_ADAPTIVE") and main.contains("cf_set_state"), "main.c tries the states")
+	check(PceWriter.player_c().contains("cf_att[pce_c]"), "the player applies the levels")
+	var job := ExportJob.for_target_song("pce", _song(), {"wav": false})
+	job.run()
+	for name in ["pce/adaptive.bin", "pce/song_states.h", "pce/cf_adaptive.c"]:
+		check(job.files.has(name), "the export has " + name)
+
+
+func test_ay_and_sid_tables_fold_the_drums_into_voice_two() -> void:
+	var song := _song()
+	for target in ["msx", "c64"]:
+		var arranged: Object = ExportJob.arrange(target, song)
+		var data := AyWriter.adaptive_bytes(arranged) if target == "msx" else SidWriter.adaptive_bytes(arranged)
+		var rt := ConsoleAdaptive.Runtime.new(data)
+		check_eq(rt.channels, 3, "%s: three voices" % target)
+		check_eq(rt.state_count, 4, "%s: every state" % target)
+	var sid: SidSong = ExportJob.arrange("c64", song)
+	var psid := SidWriter.psid_bytes(sid)
+	var body := psid.slice(0x7C + 2)
+	var at := body.decode_u16(SidWriter.STATES_POINTER) - SidWriter.LOAD_ADDRESS
+	check_eq(body.slice(at, at + 3).get_string_from_ascii(), "CFA", "the PSID points the player at its state table")
+	var job := ExportJob.for_target_song("msx", song, {"wav": false})
+	job.run()
+	for name in ["msx/adaptive.bin", "msx/cf_adaptive_z80.asm"]:
+		check(job.files.has(name), "the MSX export has " + name)
+	check(job.files["msx/msx_main.asm"].get_string_from_utf8().contains("call cf_init"), "the example starts the states")
+	job = ExportJob.for_target_song("c64", song, {"wav": false})
+	job.run()
+	for name in ["c64/adaptive.bin", "c64/cf_adaptive_6502.s"]:
+		check(job.files.has(name), "the C64 export has " + name)

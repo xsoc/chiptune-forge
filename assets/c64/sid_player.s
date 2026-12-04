@@ -32,6 +32,15 @@
 ;   $1006  sfx init: A/X = low/high address of your sound effects
 ;   $1009  sfx play: play sound effect A on voice 2, over the music, which
 ;          gets the voice back when the sound ends
+;   $100C  the song's address
+;   $100E  the address of the song's adaptive state table (0 for none),
+;          read by init
+;   $1010  set state: A = a state number (lands now, on the next bar or
+;          on the next phrase, from the song's rules)
+;   $1013  set intensity: A = 0 to 255, picks the state whose band holds it
+;   $1016  clear state: back to the song as arranged
+; A state turns each voice down (its sustain level) or off (its waveform)
+; as the song layer it plays says. See cf_adaptive_6502.s.
 ; The player uses zero page $FB and $FC.
 ;
 ; Data format (written by Chiptune Forge; 16-bit values little-endian,
@@ -56,6 +65,10 @@ SID = $d400
 	jmp sfx_init
 	jmp sfx_play
 song:	.word 0
+states:	.word 0
+	jmp cf_set_state
+	jmp cf_set_intensity
+	jmp cf_clear_state
 
 init:
 	ldx #0
@@ -86,6 +99,17 @@ init:
 	sta loop_hi
 	lda #1
 	sta on
+	; The adaptive state table, if there is one.
+	lda #0
+	sta adaptive
+	lda states + 1
+	beq no_states
+	tax
+	lda states
+	jsr cf_init
+	lda #1
+	sta adaptive
+no_states:
 	jmp play
 
 sfx_init:
@@ -142,6 +166,10 @@ copy:
 	sta out,y
 	dey
 	bpl copy
+	lda adaptive
+	beq no_adapt
+	jsr adapt
+no_adapt:
 	ldx #1
 	jsr step
 	lda on + 1
@@ -160,6 +188,56 @@ write_reg:
 	sta SID,y
 	dey
 	bpl write_reg
+	rts
+
+; adapt: move the states on a frame, then turn voices down or off: a
+; voice's sustain level loses cf_att steps (keeping at least 1), and an off
+; voice loses its waveform and gate.
+adapt:
+	jsr cf_frame
+	ldx #0
+	ldy #0
+adapt_voice:
+	lda cf_att,x
+	beq adapt_next
+	cmp #$ff
+	bne adapt_down
+	lda out + 4,y
+	and #$0e
+	sta out + 4,y
+	jmp adapt_next
+adapt_down:
+	sta tmp
+	lda out + 6,y
+	and #$0f
+	sta tmp + 1
+	lda out + 6,y
+	lsr
+	lsr
+	lsr
+	lsr
+	beq adapt_next
+	sec
+	sbc tmp
+	beq adapt_one
+	bcs adapt_store
+adapt_one:
+	lda #1
+adapt_store:
+	asl
+	asl
+	asl
+	asl
+	ora tmp + 1
+	sta out + 6,y
+adapt_next:
+	tya
+	clc
+	adc #7
+	tay
+	inx
+	cpx #3
+	bne adapt_voice
 	rts
 
 ; clear: reset stream X (stopped, every register 0).
@@ -295,6 +373,9 @@ advance:
 advance_done:
 	rts
 
+cf_zp = ptr
+.include "cf_adaptive_6502.s"
+
 ; State: index 0 is the music, 1 the sound effect.
 regoff:	.byte 0, 25
 pos_lo:	.res 2
@@ -313,3 +394,4 @@ tmp:	.res 2
 table:	.res 2
 regs:	.res 50
 out:	.res 25
+adaptive: .res 1

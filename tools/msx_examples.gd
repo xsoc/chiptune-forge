@@ -29,7 +29,9 @@ func _initialize() -> void:
 		s.style = entry[1]
 		s.seed_text = entry[2]
 		var started := Time.get_ticks_msec()
-		var ay := AyArranger.arrange(SongGenerator.generate(s))
+		var song := SongGenerator.generate(s)
+		var ay := AyArranger.arrange(song)
+		ConsoleAdaptive.attach(ay, song)
 		var name := "song_" + ExportJob.sanitize("%s %s" % [entry[0], entry[1]])
 		var data := AyWriter.song_bytes(ay)
 		_write(out.path_join(name + ".bin"), data)
@@ -66,8 +68,12 @@ func _initialize() -> void:
 				_write(path.path_join("sfx_%s.bin" % machine), AyWriter.sfx_bytes(sounds, AyWriter.MACHINES[machine]))
 		_write(path.path_join("ay_player.asm"), AyWriter.player_asm().to_utf8_buffer())
 		_write(path.path_join("Makefile"), AyWriter.makefile(first_name).to_utf8_buffer())
-		_write(path.path_join("msx_main.asm"), AyWriter.msx_main("Chiptune Forge CI", count).to_utf8_buffer())
-		_write(path.path_join("zx_main.asm"), AyWriter.zx_main("Chiptune Forge CI", count).to_utf8_buffer())
+		var adaptive: bool = dir == "project"
+		_write(path.path_join("msx_main.asm"), AyWriter.msx_main("Chiptune Forge CI", count, adaptive).to_utf8_buffer())
+		_write(path.path_join("zx_main.asm"), AyWriter.zx_main("Chiptune Forge CI", count, adaptive).to_utf8_buffer())
+		if adaptive:
+			_write(path.path_join("adaptive.bin"), AyWriter.adaptive_bytes(first))
+			_write(path.path_join("cf_adaptive_z80.asm"), AyWriter.adaptive_asm().to_utf8_buffer())
 	print("Wrote the MSX and Spectrum example projects to ", out)
 	quit()
 

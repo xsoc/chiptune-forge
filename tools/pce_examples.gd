@@ -2,7 +2,8 @@ extends SceneTree
 ## Writes PC Engine example projects for CI to build with HuCC:
 ##   godot --headless --path . -s tools/pce_examples.gd -- out_dir
 ## out_dir/project plays the first song with our C player (song.bin,
-## pce_player.c, main.c, Makefile). out_dir/sfx is the same with sound
+## pce_player.c, main.c, Makefile), with its adaptive state table
+## (adaptive.bin, song_states.h, cf_adaptive.c). out_dir/sfx is the same with sound
 ## effects (sfx.bin) played every two seconds over the music. out_dir also
 ## gets each song's data (song_<name>.bin) and, for the first song,
 ## song_<name>_preview.wav, the app's own preview, to compare with how the
@@ -25,7 +26,9 @@ func _initialize() -> void:
 		s.style = entry[1]
 		s.seed_text = entry[2]
 		var started := Time.get_ticks_msec()
-		var pce := PceArranger.arrange(SongGenerator.generate(s))
+		var song := SongGenerator.generate(s)
+		var pce := PceArranger.arrange(song)
+		ConsoleAdaptive.attach(pce, song)
 		var name := "song_" + ExportJob.sanitize("%s %s" % [entry[0], entry[1]])
 		var data := PceWriter.song_bytes(pce)
 		DirAccess.make_dir_recursive_absolute(out)
@@ -52,7 +55,11 @@ func _initialize() -> void:
 		_write(path.path_join("pce_player.c"), PceWriter.player_c().to_utf8_buffer())
 		_write(path.path_join("Makefile"), PceWriter.makefile(first_name).to_utf8_buffer())
 		var count := sounds.size() if dir == "sfx" else 0
-		_write(path.path_join("main.c"), PceWriter.main_c("Chiptune Forge CI", count).to_utf8_buffer())
+		_write(path.path_join("main.c"), PceWriter.main_c("Chiptune Forge CI", count, dir == "project").to_utf8_buffer())
+		if dir == "project":
+			_write(path.path_join("adaptive.bin"), PceWriter.adaptive_bytes(first))
+			_write(path.path_join("song_states.h"), PceWriter.states_h(first).to_utf8_buffer())
+			_write(path.path_join("cf_adaptive.c"), ConsoleAdaptive.runtime_c().to_utf8_buffer())
 		if count > 0:
 			_write(path.path_join("sfx.bin"), PceWriter.sfx_bytes(sounds))
 	print("Wrote the PC Engine example projects to ", out)

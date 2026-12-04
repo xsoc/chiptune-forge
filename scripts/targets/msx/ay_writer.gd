@@ -151,8 +151,28 @@ static func player_asm() -> String:
 	return FileAccess.get_file_as_string(PLAYER_PATH)
 
 
+const ADAPTIVE_PATH := "res://assets/adaptive/cf_adaptive_z80.asm"
+
+
+## The Z80 adaptive state code the player includes when CF_RAM is defined.
+static func adaptive_asm() -> String:
+	return FileAccess.get_file_as_string(ADAPTIVE_PATH)
+
+
+## The song's adaptive state table (the same for both machines). The AY's
+## volume moves about 3 dB a step; the drums play on channel B's volume.
+static func adaptive_bytes(ay: AySong) -> PackedByteArray:
+	return ConsoleAdaptive.table_bytes(ay, 3, 3.0, {1: [3]})
+
+
+## The example programs' state code: the table, then cf_init before
+## ay_init.
+static func _adaptive_start(adaptive: bool) -> Array:
+	return ["\tld hl,states", "\tcall cf_init"] if adaptive else []
+
+
 ## The example MSX cartridge program.
-static func msx_main(title: String, sfx_count := 0) -> String:
+static func msx_main(title: String, sfx_count := 0, adaptive := false) -> String:
 	var lines := PackedStringArray([
 		"; %s for the MSX: a cartridge that plays the song%s." % [title, " and its sound effects" if sfx_count > 0 else ""],
 		"; Build with Pasmo: pasmo msx_main.asm game.rom",
@@ -161,6 +181,7 @@ static func msx_main(title: String, sfx_count := 0) -> String:
 		"AY_RAM equ $E000",
 		"frames equ $E040",
 		"next equ $E041",
+		"CF_RAM equ $E050" if adaptive else "",
 		"",
 		"\torg $4000",
 		"\tdb \"AB\"",
@@ -169,6 +190,7 @@ static func msx_main(title: String, sfx_count := 0) -> String:
 		"start:",
 		"\tdi",
 		"\tcall select_page2",
+	] + _adaptive_start(adaptive) + [
 		"\tld hl,song",
 		"\tcall ay_init",
 	])
@@ -206,6 +228,8 @@ static func msx_main(title: String, sfx_count := 0) -> String:
 		"song:",
 		"\tincbin \"song_msx.bin\"",
 	])
+	if adaptive:
+		lines.append_array(["\tinclude \"cf_adaptive_z80.asm\"", "states:", "\tincbin \"adaptive.bin\""])
 	if sfx_count > 0:
 		lines.append_array(["sounds:", "\tincbin \"sfx_msx.bin\""])
 	lines.append_array([
@@ -221,7 +245,7 @@ static func msx_main(title: String, sfx_count := 0) -> String:
 
 
 ## The example ZX Spectrum 128 program.
-static func zx_main(title: String, sfx_count := 0) -> String:
+static func zx_main(title: String, sfx_count := 0, adaptive := false) -> String:
 	var lines := PackedStringArray([
 		"; %s for the ZX Spectrum 128: a tape that plays the song%s." % [title, " and its sound effects" if sfx_count > 0 else ""],
 		"; Build with Pasmo: pasmo --tapbas zx_main.asm game.tap",
@@ -230,10 +254,12 @@ static func zx_main(title: String, sfx_count := 0) -> String:
 		"AY_RAM equ $FE00",
 		"frames equ $FE40",
 		"next equ $FE41",
+		"CF_RAM equ $FE50" if adaptive else "",
 		"",
 		"\torg $8000",
 		"start:",
 		"\tdi",
+	] + _adaptive_start(adaptive) + [
 		"\tld hl,song",
 		"\tcall ay_init",
 	])
@@ -244,6 +270,8 @@ static func zx_main(title: String, sfx_count := 0) -> String:
 		"song:",
 		"\tincbin \"song_zx.bin\"",
 	])
+	if adaptive:
+		lines.append_array(["\tinclude \"cf_adaptive_z80.asm\"", "states:", "\tincbin \"adaptive.bin\""])
 	if sfx_count > 0:
 		lines.append_array(["sounds:", "\tincbin \"sfx_zx.bin\""])
 	lines.append("\tend start")
@@ -298,10 +326,10 @@ static func makefile(rom_name: String) -> String:
 		"",
 		"all: %s.rom %s.tap" % [rom_name, rom_name],
 		"",
-		"%s.rom: msx_main.asm ay_player.asm $(wildcard *_msx.bin)" % rom_name,
+		"%s.rom: msx_main.asm ay_player.asm $(wildcard *_msx.bin *.asm adaptive.bin)" % rom_name,
 		"\t$(PASMO) msx_main.asm %s.rom" % rom_name,
 		"",
-		"%s.tap: zx_main.asm ay_player.asm $(wildcard *_zx.bin)" % rom_name,
+		"%s.tap: zx_main.asm ay_player.asm $(wildcard *_zx.bin *.asm adaptive.bin)" % rom_name,
 		"\t$(PASMO) --tapbas zx_main.asm %s.tap" % rom_name,
 		"",
 		"clean:",
@@ -334,10 +362,27 @@ static func song_readme(rom_name: String, ay: AySong) -> String:
 		"accompaniment and the drums, C the bass. Sound effects from a Chiptune",
 		"Forge sound kit play on channel B: see that kit's README.",
 		"",
+		"Adaptive states: adaptive.bin holds the song's states, for",
+		"cf_adaptive_z80.asm. Define CF_RAM (16 more bytes of RAM) and include",
+		"that file too; before ay_init, ld hl,states and call cf_init;",
+		"then cf_set_state (A = a state number: %s)," % _state_list(ay),
+		"cf_set_intensity (A = 0 to 255) or cf_clear_state. Each channel takes the",
+		"level (off, low, mid or full) of the song layer it is playing; a change",
+		"lands now, on the next bar or on the next phrase, from the song's",
+		"transition rules. The example programs include the table.",
+		"",
 		"song.vgm is the song as a VGM file, which most chiptune players play.",
 		"",
 		"%.1f KB of song data. The data format is described in ay_player.asm." % (song_bytes(ay).size() / 1024.0),
 	])) + "\n"
+
+
+static func _state_list(arranged: Object) -> String:
+	var names := ConsoleAdaptive.names_of(arranged)
+	var parts := PackedStringArray()
+	for i in names.size():
+		parts.append("%d %s" % [i, names[i]])
+	return ", ".join(parts) if not parts.is_empty() else "none in this song"
 
 
 ## The README for a sound kit's msx/ folder.

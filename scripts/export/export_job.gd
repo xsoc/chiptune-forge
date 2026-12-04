@@ -40,28 +40,34 @@ const TARGETS: PackedStringArray = ["modern", "gameboy", "nes", "sms", "genesis"
 ## unknown target). [param gameboy_options] are the Game Boy's sound effect
 ## channel options (see [GbArranger]); for "pc" they hold the "card".
 static func arrange(target: String, song: ChipSong, gameboy_options := {}) -> Variant:
+	if not TARGETS.has(target) or target == "modern":
+		return null
+	var chip := SynthEngines.chip_song(song)
+	var arranged: Variant = null
 	match target:
 		"pc":
-			return PcCards.arrange(SynthEngines.chip_song(song), str(gameboy_options.get("card", PcCards.DEFAULT)))
+			arranged = PcCards.arrange(chip, str(gameboy_options.get("card", PcCards.DEFAULT)))
 		"gameboy":
-			return GbArranger.arrange(SynthEngines.chip_song(song), gameboy_options)
+			arranged = GbArranger.arrange(chip, gameboy_options)
 		"nes":
-			return NesArranger.arrange(SynthEngines.chip_song(song))
+			arranged = NesArranger.arrange(chip)
 		"sms":
-			return SmsArranger.arrange(SynthEngines.chip_song(song))
+			arranged = SmsArranger.arrange(chip)
 		"genesis":
-			return MdArranger.arrange(SynthEngines.chip_song(song))
+			arranged = MdArranger.arrange(chip)
 		"snes":
-			return SnesArranger.arrange(SynthEngines.chip_song(song))
+			arranged = SnesArranger.arrange(chip)
 		"pce":
-			return PceArranger.arrange(SynthEngines.chip_song(song))
+			arranged = PceArranger.arrange(chip)
 		"msx":
-			return AyArranger.arrange(SynthEngines.chip_song(song))
+			arranged = AyArranger.arrange(chip)
 		"c64":
-			return SidArranger.arrange(SynthEngines.chip_song(song))
+			arranged = SidArranger.arrange(chip)
 		"gba":
-			return GbaArranger.arrange(SynthEngines.chip_song(song))
-	return null
+			arranged = GbaArranger.arrange(chip)
+	# The song's states travel with the arrangement for the console players.
+	ConsoleAdaptive.attach(arranged, chip)
+	return arranged
 
 
 ## The export of a song for any target, as the Export screen makes it.
@@ -618,7 +624,10 @@ static func for_pce_song(pce: PceSong, options: Dictionary) -> ExportJob:
 		job._tasks.append(func() -> bool:
 			job.files["pce/song.bin"] = PceWriter.song_bytes(pce)
 			job.files["pce/pce_player.c"] = PceWriter.player_c().to_utf8_buffer()
-			job.files["pce/main.c"] = PceWriter.main_c(pce.title).to_utf8_buffer()
+			job.files["pce/main.c"] = PceWriter.main_c(pce.title, 0, true).to_utf8_buffer()
+			job.files["pce/adaptive.bin"] = PceWriter.adaptive_bytes(pce)
+			job.files["pce/song_states.h"] = PceWriter.states_h(pce).to_utf8_buffer()
+			job.files["pce/cf_adaptive.c"] = ConsoleAdaptive.runtime_c().to_utf8_buffer()
 			job.files["pce/Makefile"] = PceWriter.makefile(prefix).to_utf8_buffer()
 			job.files["pce/README.txt"] = PceWriter.song_readme(prefix, pce).to_utf8_buffer()
 			return true)
@@ -700,8 +709,10 @@ static func for_ay_song(ay: AySong, options: Dictionary) -> ExportJob:
 				job.files["msx/song_%s.bin" % machine] = AyWriter.song_bytes(ay, AyWriter.MACHINES[machine])
 			job.files["msx/song.vgm"] = AyWriter.vgm_bytes(ay)
 			job.files["msx/ay_player.asm"] = AyWriter.player_asm().to_utf8_buffer()
-			job.files["msx/msx_main.asm"] = AyWriter.msx_main(ay.title).to_utf8_buffer()
-			job.files["msx/zx_main.asm"] = AyWriter.zx_main(ay.title).to_utf8_buffer()
+			job.files["msx/msx_main.asm"] = AyWriter.msx_main(ay.title, 0, true).to_utf8_buffer()
+			job.files["msx/zx_main.asm"] = AyWriter.zx_main(ay.title, 0, true).to_utf8_buffer()
+			job.files["msx/adaptive.bin"] = AyWriter.adaptive_bytes(ay)
+			job.files["msx/cf_adaptive_z80.asm"] = AyWriter.adaptive_asm().to_utf8_buffer()
 			job.files["msx/Makefile"] = AyWriter.makefile(prefix).to_utf8_buffer()
 			job.files["msx/README.txt"] = AyWriter.song_readme(prefix, ay).to_utf8_buffer()
 			return true)
@@ -783,6 +794,8 @@ static func for_sid_song(sid: SidSong, options: Dictionary) -> ExportJob:
 			var data := SidWriter.song_bytes(sid)
 			job.files["c64/%s.sid" % prefix] = SidWriter.psid_bytes(sid, data)
 			job.files["c64/song.bin"] = data
+			job.files["c64/adaptive.bin"] = SidWriter.adaptive_bytes(sid)
+			job.files["c64/cf_adaptive_6502.s"] = ConsoleAdaptive.runtime_6502().to_utf8_buffer()
 			job.files["c64/sid_player.s"] = SidWriter.player_source().to_utf8_buffer()
 			job.files["c64/sid_player.bin"] = SidWriter.player_binary()
 			job.files["c64/sid_player.cfg"] = SidWriter.player_config().to_utf8_buffer()
@@ -831,6 +844,7 @@ static func for_sid_sfx(sounds: Dictionary, kit_name: String, options: Dictionar
 		job._tasks.append(func() -> bool:
 			job.files["c64/sfx.bin"] = SidWriter.sfx_bytes(converted)
 			job.files["c64/sid_player.s"] = SidWriter.player_source().to_utf8_buffer()
+			job.files["c64/cf_adaptive_6502.s"] = ConsoleAdaptive.runtime_6502().to_utf8_buffer()
 			job.files["c64/sid_player.bin"] = SidWriter.player_binary()
 			job.files["c64/sid_player.cfg"] = SidWriter.player_config().to_utf8_buffer()
 			job.files["c64/README.txt"] = SidWriter.sfx_readme(prefix, converted).to_utf8_buffer()

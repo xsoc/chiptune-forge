@@ -34,6 +34,16 @@
  * pce_frame() once per frame, after vsync(). pce_sfx_play(n) plays sound
  * effect n on channel 5, which the music gets back when the sound ends.
  *
+ * For adaptive states, include the song's state table as pce_adaptive and
+ * define PCE_ADAPTIVE before including this file (cf_adaptive.c must be
+ * next to it). Then cf_set_state(n) and cf_set_intensity(v) work as
+ * described in cf_adaptive.c, with the state numbers from song_states.h:
+ *
+ *     #incbin(pce_adaptive, "adaptive.bin");
+ *     #define PCE_ADAPTIVE
+ *     #include "song_states.h"
+ *     #include "pce_player.c"
+ *
  * Data format (written by Chiptune Forge, all 16-bit values little-endian,
  * offsets from the start of the data):
  *   0  "PCE" (or "PCS" for sound effects), version 1
@@ -57,6 +67,12 @@
  *   254           jump to the stream's loop offset
  *   255           end of the stream
  */
+
+#ifdef PCE_ADAPTIVE
+#define CF_BYTE(offset) farpeek(pce_adaptive + (offset))
+#define CF_MAX_CHANNELS 6
+#include "cf_adaptive.c"
+#endif
 
 #define PCE_CHANNELS 7
 #define PCE_SFX_CHANNEL 6
@@ -183,6 +199,9 @@ void pce_start(void)
 	}
 #ifdef PCE_SFX
 	pce_ended[PCE_SFX_CHANNEL] = 1;
+#endif
+#ifdef PCE_ADAPTIVE
+	cf_start();
 #endif
 	pce_playing = 1;
 }
@@ -322,6 +341,17 @@ void pce_output(unsigned char voice)
 	level = 0;
 	if (pce_vol[pce_c] != 0 && pce_value != 0 && pce_vol[pce_c] + pce_value > 15)
 		level = pce_vol[pce_c] + pce_value - 15;
+#ifdef PCE_ADAPTIVE
+	/* The state's level for this channel: steps off, or silent. */
+	if (pce_c < 6 && cf_att[pce_c] != 0) {
+		if (cf_att[pce_c] == CF_OFF)
+			level = 0;
+		else if (level > cf_att[pce_c])
+			level -= cf_att[pce_c];
+		else if (level != 0)
+			level = 1;
+	}
+#endif
 	poke(0x0804, 0x80 | pce_volume[level]);
 }
 
@@ -346,6 +376,9 @@ void pce_frame(void)
 	unsigned char sfx;
 	if (!pce_playing)
 		return;
+#ifdef PCE_ADAPTIVE
+	cf_frame();
+#endif
 	sfx = 0;
 #ifdef PCE_SFX
 	pce_c = PCE_SFX_CHANNEL;

@@ -32,6 +32,34 @@ jobs:
           exit $status
         shell: bash
 
+  adaptive:
+    name: Adaptive state tables run the same in C
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Godot
+        run: |
+          set -e
+          mkdir -p "$RUNNER_TEMP/tools"
+          cd "$RUNNER_TEMP/tools"
+          curl -sSLo godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          unzip -q godot.zip && mv "Godot_v${GODOT_VERSION}-stable_linux.x86_64" godot
+          echo "$RUNNER_TEMP/tools" >> $GITHUB_PATH
+      - name: Write tables and the traces the GDScript runtime plays
+        run: |
+          godot --headless --path . --import < /dev/null
+          godot --headless --path . -s tools/adaptive_trace.gd -- "$PWD/adaptive" < /dev/null
+      - name: Run cf_adaptive.c on them and compare every frame
+        run: |
+          set -e
+          cc -std=c89 -Wall -Wno-unused-result -I assets/adaptive -o adaptive_check tools/adaptive_check.c
+          for bin in adaptive/*.bin; do
+            t="${bin%.bin}"
+            ./adaptive_check "$bin" "${t}_script.txt" "$(cat "${t}_frames.txt")" > "${t}_c.txt"
+            cmp "${t}_c.txt" "${t}_trace.txt"
+            echo "$(basename "$t"): $(wc -l < "${t}_c.txt") frames match"
+          done
+
   gameboy:
     name: Game Boy ROMs
     runs-on: ubuntu-latest
@@ -468,6 +496,10 @@ jobs:
           python3 ../tools/ay_check.py zx project_zx.bin project_zx.sym ${expected}_zx.bin
           python3 ../tools/ay_check.py msx sfx_msx.bin sfx_msx.sym ${expected}_msx.bin --sfx sfx/sfx_msx.bin
           python3 ../tools/ay_check.py zx sfx_zx.bin sfx_zx.sym ${expected}_zx.bin --sfx sfx/sfx_zx.bin
+          # Adaptive states: the script's state changes must turn the
+          # channels down exactly as the song's state table says.
+          python3 ../tools/ay_check.py msx project_msx.bin project_msx.sym ${expected}_msx.bin --adaptive project/adaptive.bin ../tools/adaptive_script.txt
+          python3 ../tools/ay_check.py zx project_zx.bin project_zx.sym ${expected}_zx.bin --adaptive project/adaptive.bin ../tools/adaptive_script.txt
       - name: Play the VGM with libvgm
         run: |
           set -e
@@ -500,7 +532,7 @@ jobs:
         run: |
           set -e
           cd assets/c64
-          ca65 sid_player.s -o "$RUNNER_TEMP/sid_player.o"
+          ca65 -I ../adaptive sid_player.s -o "$RUNNER_TEMP/sid_player.o"
           ld65 -C sid_player.cfg "$RUNNER_TEMP/sid_player.o" -o "$RUNNER_TEMP/sid_player.bin"
           cmp "$RUNNER_TEMP/sid_player.bin" sid_player.bin
       - name: Export the examples
@@ -520,6 +552,7 @@ jobs:
           cd c64_examples
           python3 ../tools/sid_check.py song_happy_platformer.sid song_happy_platformer_expected.bin
           python3 ../tools/sid_check.py song_happy_platformer.sid song_happy_platformer_expected.bin --sfx sfx.bin
+          python3 ../tools/sid_check.py song_happy_platformer.sid song_happy_platformer_expected.bin --adaptive ../tools/adaptive_script.txt
       - name: Play the PSID with sidplayfp
         run: |
           set -e

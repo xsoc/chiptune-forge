@@ -139,9 +139,22 @@ static func player_c() -> String:
 	return text
 
 
+## The song's adaptive state table, for cf_adaptive.c ([ConsoleAdaptive]).
+## The player's levels are 2 dB steps.
+static func adaptive_bytes(pce: PceSong) -> PackedByteArray:
+	return ConsoleAdaptive.table_bytes(pce, 6, 2.0)
+
+
+## song_states.h: the state numbers for cf_set_state.
+static func states_h(pce: PceSong) -> String:
+	return ConsoleAdaptive.states_h(pce, "%s: adaptive states for cf_set_state()." % pce.title.replace("*/", ""))
+
+
 ## A main.c that plays the song (and with [param sfx_count] sounds, plays
-## each in turn every two seconds).
-static func main_c(title: String, sfx_count := 0) -> String:
+## each in turn every two seconds). With [param adaptive], it includes the
+## song's state table, and button I moves to the next state (II: back to
+## the song as arranged).
+static func main_c(title: String, sfx_count := 0, adaptive := false) -> String:
 	var lines := PackedStringArray([
 		"// %s: plays the song with Chiptune Forge's player." % title.replace("\n", " "),
 		"// Made with Chiptune Forge. Build with HuCC: hucc main.c",
@@ -151,6 +164,8 @@ static func main_c(title: String, sfx_count := 0) -> String:
 	])
 	if sfx_count > 0:
 		lines.append_array(["#incbin(pce_sfx, \"sfx.bin\");", "#define PCE_SFX"])
+	if adaptive:
+		lines.append_array(["#incbin(pce_adaptive, \"adaptive.bin\");", "#define PCE_ADAPTIVE", "#include \"song_states.h\""])
 	lines.append_array([
 		"#include \"pce_player.c\"",
 		"",
@@ -158,6 +173,10 @@ static func main_c(title: String, sfx_count := 0) -> String:
 		"{",
 		"    unsigned int frames;",
 		"    unsigned char next;",
+	])
+	if adaptive:
+		lines.append_array(["    unsigned char pad;", "    unsigned char held;", "    unsigned char state;", "    held = 0;", "    state = 0;"])
+	lines.append_array([
 		"    frames = 0;",
 		"    next = 0;",
 		"    pce_start();",
@@ -165,6 +184,22 @@ static func main_c(title: String, sfx_count := 0) -> String:
 		"        vsync();",
 		"        pce_frame();",
 	])
+	if adaptive:
+		lines.append_array([
+			"        /* Button I: the next state (it lands on the next bar or",
+			"           phrase); button II: the song as arranged. In a game, call",
+			"           cf_set_state(CF_STATE_...) or cf_set_intensity(0 to 255). */",
+			"        pad = joy(0);",
+			"        if ((pad & 0x01) && !(held & 0x01) && CF_STATE_COUNT > 0) {",
+			"            cf_set_state(state);",
+			"            ++state;",
+			"            if (state >= CF_STATE_COUNT)",
+			"                state = 0;",
+			"        }",
+			"        if ((pad & 0x02) && !(held & 0x02))",
+			"            cf_clear_state();",
+			"        held = pad;",
+		])
 	if sfx_count > 0:
 		lines.append_array([
 			"        ++frames;",
@@ -186,7 +221,7 @@ static func makefile(rom_name: String) -> String:
 		"# Put HuCC's bin folder on your PATH and set PCE_INCLUDE to its include/hucc folder.",
 		"HUCC ?= hucc",
 		"",
-		"%s.pce: main.c pce_player.c $(wildcard *.bin)" % rom_name,
+		"%s.pce: main.c pce_player.c $(wildcard *.bin *.h cf_adaptive.c)" % rom_name,
 		"\t$(HUCC) -O2 -fno-recursive main.c",
 		"\tmv main.pce %s.pce" % rom_name,
 		"",
@@ -210,6 +245,21 @@ static func song_readme(rom_name: String, pce: PceSong) -> String:
 		"",
 		"  #incbin(pce_song, \"song.bin\");",
 		"  #include \"pce_player.c\"",
+		"",
+		"Adaptive states: adaptive.bin holds the song's states (see",
+		"song_states.h), read by cf_adaptive.c. Include it before the player:",
+		"",
+		"  #incbin(pce_adaptive, \"adaptive.bin\");",
+		"  #define PCE_ADAPTIVE",
+		"  #include \"song_states.h\"",
+		"  #include \"pce_player.c\"",
+		"",
+		"then call cf_set_state(CF_STATE_COMBAT) (or any state there), or",
+		"cf_set_intensity(0 to 255) to pick the state whose band holds it, and",
+		"cf_clear_state() to go back to the song as arranged. Each channel takes",
+		"the level (off, low, mid or full) of the song layer it is playing; a",
+		"change lands now, on the next bar or on the next phrase, from the song's",
+		"transition rules. main.c uses buttons I and II to try it.",
 		"",
 		"The player uses all six channels. Sound effects from a Chiptune Forge",
 		"sound kit play on channel 5 (the pad), which gets the music back when",
