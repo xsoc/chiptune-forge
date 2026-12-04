@@ -474,6 +474,11 @@ How each player turns a channel down:
   steps, low 5, mid 2) to devkitSMS PSGlib's
   `PSGSetMusicVolumeChannelsAttenuation`.
 
+The GBA (Maxmod), SNES (SNESMod), Mega Drive (XGM) and DOS PC exports
+have no table: those drivers run the whole module or register stream
+themselves and offer no per-channel volume, so they play one fixed
+arrangement.
+
 CI runs the C runtime against the GDScript one frame by frame
 (`tools/adaptive_check.c`), and runs the Z80 and 6502 players in their
 emulator checks with a script of state changes

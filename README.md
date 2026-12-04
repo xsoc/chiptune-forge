@@ -42,9 +42,13 @@ runs on phones, desktops and the web, and it exports straight into Godot.
   moves between by intensity or by name. Transition rules per route say
   when a change lands (now, or on the next beat, bar or phrase) and how
   (crossfade, cut or a stinger), and the Layers screen warns when a state
-  needs more voices than the chip has. States and intensity work in the
-  Godot plugin; the console exports play the song as one fixed arrangement,
-  without `set_state` or intensity in their C players.
+  needs more voices than the chip has. States and intensity also work in the
+  console exports for the PC Engine, MSX/Spectrum, C64, NES, Master System
+  and Game Boy (off only there): `cf_set_state` and `cf_set_intensity` turn
+  each chip channel down or off as its part's level says. The GBA, SNES,
+  Mega Drive and DOS exports play one fixed arrangement, since their sound
+  drivers have no per-channel volume a game can reach. See
+  [docs/format.md](docs/format.md#adaptive-states-on-the-consoles).
 - **Exports.** `.chipsong`, `.chipsfx` and `.chipkit` JSON for the Godot
   plugin, WAV with loop points (or one WAV per layer), OGG Vorbis with loop
   tags (from our own GDScript encoder), and MIDI.
