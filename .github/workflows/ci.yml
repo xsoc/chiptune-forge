@@ -385,8 +385,6 @@ jobs:
       - name: Build the example ROMs with PVSnesLib
         run: |
           set -e
-          # The SNESMod calls the states example uses.
-          grep -rn "spc[A-Za-z]*(" "$PVSNESLIB_HOME/pvsneslib/include" | cut -c1-200 || true
           for dir in snes_examples/project snes_examples/sfx; do
             make -C "$dir"
             ls -l "$dir"/*.sfc

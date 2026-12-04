@@ -433,7 +433,7 @@ static func main_c(prefix: String, title: String, adaptive := false) -> String:
 			"            cf_clear_state();",
 			"        pad_last = pad;",
 			"        // As each order starts, move to the same order in the state's block.",
-			"        now = spcReadPosition();",
+			"        now = spcGetMusicPosition();",
 			"        if (now != order)",
 			"        {",
 			"            order = now;",

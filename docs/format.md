@@ -512,7 +512,7 @@ How each player turns a channel down:
   example's `main.c` includes `states/song_states.h` and
   `states/cf_module.c` (kept out of the project folder, which PVSnesLib
   builds file by file) and calls `spcPlay(cf_order(order))` when
-  `spcReadPosition()` shows a new order.
+  `spcGetMusicPosition()` shows a new order.
 
 CI runs the C runtime against the GDScript one frame by frame
 (`tools/adaptive_check.c`), and runs the Z80 and 6502 players in their
