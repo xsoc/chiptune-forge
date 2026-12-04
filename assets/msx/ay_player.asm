@@ -38,6 +38,17 @@
 ; ay_sfx_play plays sound effect A on channel B over the music, which gets
 ; the channel back when the sound ends. ay_stop silences everything.
 ;
+; Adaptive states: define CF_RAM as the address of 16 more bytes of RAM,
+; include cf_adaptive_z80.asm as well as this file, and before ay_init:
+;
+;     ld hl,states        ; the song's state table (adaptive.bin)
+;     call cf_init
+;
+; Then cf_set_state (A = a state number) and cf_set_intensity (A = 0 to
+; 255) turn channels down or off as the song's states say, landing now,
+; on the next bar or on the next phrase. cf_clear_state goes back to the
+; song as arranged. See cf_adaptive_z80.asm.
+;
 ; The music runs at 50 frames a second. On a 60 Hz MSX, ay_interrupt skips
 ; every sixth interrupt so it plays at the right speed. Call ay_frame
 ; yourself if you time the frames some other way.
@@ -104,6 +115,9 @@ ay_init:
 	cpl
 	and $80
 	ld (ay_skip),a
+	endif
+	if defined CF_RAM
+	call cf_start
 	endif
 	jp ay_frame
 
@@ -173,6 +187,40 @@ ay_music_on:
 	ld de,ay_out
 	ld bc,11
 	ldir
+	if defined CF_RAM
+	; The state's level for each channel: volume steps off, or silent.
+	; Envelope volumes stay as they are unless the channel is off.
+	call cf_frame
+	ld hl,ay_out + 8
+	ld de,CF_ATT
+	ld b,3
+ay_att_loop:
+	ld a,(de)
+	or a
+	jr z,ay_att_next
+	ld c,a
+	inc a
+	jr z,ay_att_off
+	ld a,(hl)
+	bit 4,a
+	jr nz,ay_att_next
+	or a
+	jr z,ay_att_next
+	sub c
+	jr z,ay_att_one
+	jr nc,ay_att_store
+ay_att_one:
+	ld a,1
+	jr ay_att_store
+ay_att_off:
+	xor a
+ay_att_store:
+	ld (hl),a
+ay_att_next:
+	inc hl
+	inc de
+	djnz ay_att_loop
+	endif
 	ld ix,ay_sfx
 	call ay_step
 	ld a,(ay_sfx + AY_ON)

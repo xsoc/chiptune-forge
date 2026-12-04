@@ -2,7 +2,7 @@
 """Runs our 6502 player (assets/c64/sid_player.s) in a small 6502 emulator
 and checks the SID registers it sets on every frame.
 
-    sid_check.py song.sid expected.bin [--sfx sfx.bin]
+    sid_check.py song.sid expected.bin [--sfx sfx.bin] [--adaptive script.txt]
 
 song.sid is a PSID file the app exported: our player at $1000 with the
 song after it. expected.bin holds the registers the app's preview sets on
@@ -11,12 +11,16 @@ calls init ($1000) once and play ($1003) once per frame, and compares the
 registers written to $D400-$D418. With --sfx it also loads the sound data
 at $C000, calls $1006 to use it, and $1009 to play the next sound every 100
 frames, and follows the sound data the way the player's format describes.
+With --adaptive it calls set state ($1010), set intensity ($1013) and
+clear state ($1016) as the script says (see tools/cf_runtime.py), and
+expects the voices the PSID's state table turns down or off.
 """
 import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from ay_check import Stream  # noqa: E402
+from cf_runtime import Runtime, read_script  # noqa: E402
 
 REGS = 25
 SFX_AT = 0xC000
@@ -289,14 +293,37 @@ def main():
     if sfx is not None:
         cpu.mem[SFX_AT:SFX_AT + len(sfx)] = sfx
         sounds = [sfx[5 + i * 2] | (sfx[6 + i * 2] << 8) for i in range(sfx[4])]
+    adaptive = None
+    if "--adaptive" in args:
+        script = read_script(args[args.index("--adaptive") + 1])
+        at = body[14] | (body[15] << 8)
+        adaptive = Runtime(bytes(cpu.mem[at:at + 4096]))
     cpu.call(init)
+    if adaptive is not None:
+        adaptive.step()
     if sfx is not None:
         cpu.call(load + 6, SFX_AT & 0xFF, SFX_AT >> 8)
     playing = None
     for f in range(len(frames)):
         if f > 0:
+            if adaptive is not None:
+                for kind, value in script.get(f, []):
+                    adaptive.call(kind, value)
+                    cpu.call(load + {"state": 0x10, "intensity": 0x13}.get(kind, 0x16), value)
+                adaptive.step()
             cpu.call(play)
         want = list(frames[f])
+        if adaptive is not None:
+            # Off: no waveform and no gate. Low and mid: sustain steps off.
+            for v in range(3):
+                att = adaptive.att[v]
+                if att == 255:
+                    want[v * 7 + 4] &= 0x0E
+                elif att:
+                    s = want[v * 7 + 6] >> 4
+                    if s:
+                        s = max(s - att, 1)
+                    want[v * 7 + 6] = (s << 4) | (want[v * 7 + 6] & 0x0F)
         if sounds is not None and f > 0:
             if playing is not None:
                 playing.step()
@@ -313,7 +340,9 @@ def main():
             print("  player:  ", cpu.sid)
             print("  expected:", want)
             sys.exit(1)
-    print("The 6502 player set the expected SID registers on all %d frames%s" % (len(frames), " with sound effects" if sfx else ""))
+    print("The 6502 player set the expected SID registers on all %d frames%s%s" % (
+        len(frames), " with sound effects" if sfx else "",
+        " with adaptive states (%d state changes)" % sum(len(v) for v in script.values()) if adaptive is not None else ""))
 
 
 if __name__ == "__main__":

@@ -27,7 +27,9 @@ func _initialize() -> void:
 		s.style = entry[1]
 		s.seed_text = entry[2]
 		var started := Time.get_ticks_msec()
-		var sid := SidArranger.arrange(SongGenerator.generate(s))
+		var song := SongGenerator.generate(s)
+		var sid := SidArranger.arrange(song)
+		ConsoleAdaptive.attach(sid, song)
 		var name := "song_" + ExportJob.sanitize("%s %s" % [entry[0], entry[1]])
 		var psid := SidWriter.psid_bytes(sid)
 		_write(out.path_join(name + ".sid"), psid)
@@ -60,7 +62,9 @@ func _initialize() -> void:
 		_write(path.path_join("song.bin"), SidWriter.song_bytes(first))
 		if count > 0:
 			_write(path.path_join("sfx.bin"), SidWriter.sfx_bytes(sounds))
+		_write(path.path_join("adaptive.bin"), SidWriter.adaptive_bytes(first))
 		_write(path.path_join("sid_player.s"), SidWriter.player_source().to_utf8_buffer())
+		_write(path.path_join("cf_adaptive_6502.s"), ConsoleAdaptive.runtime_6502().to_utf8_buffer())
 		_write(path.path_join("sid_player.bin"), SidWriter.player_binary())
 		_write(path.path_join("sid_player.cfg"), SidWriter.player_config().to_utf8_buffer())
 		_write(path.path_join("main.s"), SidWriter.example_source("Chiptune Forge CI", count).to_utf8_buffer())

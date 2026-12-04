@@ -19,3 +19,4 @@ examples/cli/build/
 
 # Made by tools/store_screenshots.sh
 store/screenshots/
+__pycache__/

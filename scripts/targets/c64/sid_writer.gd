@@ -13,6 +13,10 @@ const PLAYER_CONFIG := "res://assets/c64/sid_player.cfg"
 const LOAD_ADDRESS := 0x1000
 ## Where the player keeps the song's address.
 const SONG_POINTER := 12
+## Where the player reads the adaptive state table's address ($100E).
+const STATES_POINTER := 14
+## Sustain steps "low" and "mid" take off (the SID's levels are linear).
+const ADAPTIVE_STEPS := [10, 5]
 const REGS := SidChip.REGISTER_COUNT
 ## The registers a sound effect sets: voice 2's.
 const SFX_REGS: PackedInt32Array = [7, 8, 9, 10, 11, 12, 13]
@@ -99,14 +103,24 @@ static func player_config() -> String:
 	return FileAccess.get_file_as_string(PLAYER_CONFIG)
 
 
-## A PSID file: the player at $1000 with the song right after it. Init is
-## $1000 and play $1003, called 50 times a second.
+## The song's adaptive state table: voice 2 also carries the drums.
+static func adaptive_bytes(sid: SidSong) -> PackedByteArray:
+	return ConsoleAdaptive.bytes(ConsoleAdaptive.build(sid, 3, ADAPTIVE_STEPS, {1: [3]}))
+
+
+## A PSID file: the player at $1000 with the song right after it, then
+## the song's adaptive state table. Init is $1000 and play $1003, called 50
+## times a second.
 static func psid_bytes(song: SidSong, data := PackedByteArray()) -> PackedByteArray:
 	if data.is_empty():
 		data = song_bytes(song)
 	var player := player_binary()
 	var song_at := LOAD_ADDRESS + player.size()
 	player.encode_u16(SONG_POINTER, song_at)
+	var states := adaptive_bytes(song)
+	player.encode_u16(STATES_POINTER, song_at + data.size())
+	data = data.duplicate()
+	data.append_array(states)
 	var header := PackedByteArray()
 	header.resize(0x7C)
 	header.fill(0)
@@ -166,6 +180,10 @@ static func example_source(title: String, sfx_count := 0) -> String:
 		"\tsta $100c",
 		"\tlda #>song",
 		"\tsta $100d",
+		"\tlda #<states",
+		"\tsta $100e",
+		"\tlda #>states",
+		"\tsta $100f",
 		"\tjsr $1000",
 	])
 	if sfx_count > 0:
@@ -214,6 +232,8 @@ static func example_source(title: String, sfx_count := 0) -> String:
 		"\t.incbin \"sid_player.bin\"",
 		"song:",
 		"\t.incbin \"song.bin\"",
+		"states:",
+		"\t.incbin \"adaptive.bin\"",
 	])
 	if sfx_count > 0:
 		lines.append_array(["sounds:", "\t.incbin \"sfx.bin\""])
@@ -270,12 +290,32 @@ static func song_readme(name: String, sid: SidSong) -> String:
 		"main.s is an example program that does this; run make (with cc65",
 		"installed) to build %s.prg." % name,
 		"",
+		"Adaptive states: adaptive.bin holds the song's states (the .sid has it",
+		"too). Put its address at $100E/$100F before calling $1000, then",
+		"lda #n : jsr $1010 picks state n (%s)," % _state_list(song_states(sid)),
+		"lda #v : jsr $1013 picks the state for intensity v (0 to 255), and",
+		"jsr $1016 goes back to the song as arranged. Each voice takes the level",
+		"(off, low, mid or full) of the song layer it plays: off silences it, low",
+		"and mid lower its sustain. A change lands at the next frame, bar or",
+		"phrase, from the song's transition rules.",
+		"",
 		"Voice 1 plays the lead, voice 2 the accompaniment and the drums, voice 3",
 		"the bass. Sound effects from a Chiptune Forge sound kit play on voice 2:",
 		"see that kit's README. The player uses zero page $FB and $FC.",
 		"",
 		"%.1f KB of song data. The data format is described in sid_player.s." % (song_bytes(sid).size() / 1024.0),
 	])) + "\n"
+
+
+static func song_states(sid: SidSong) -> Array:
+	return ConsoleAdaptive.names_of(sid)
+
+
+static func _state_list(names: Array) -> String:
+	var parts := PackedStringArray()
+	for i in names.size():
+		parts.append("%d %s" % [i, names[i]])
+	return ", ".join(parts) if not parts.is_empty() else "none in this song"
 
 
 static func sfx_readme(kit: String, sounds: Array) -> String:

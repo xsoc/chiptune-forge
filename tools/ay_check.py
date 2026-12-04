@@ -4,6 +4,7 @@ and checks the AY-3-8910 registers it sets on every frame.
 
     ay_check.py msx|zx program.bin program.sym expected.bin [--60hz]
     ay_check.py msx|zx program.bin program.sym expected.bin --sfx sfx.bin
+    ay_check.py msx|zx program.bin program.sym expected.bin --adaptive adaptive.bin script.txt
 
 program.bin and program.sym come from Pasmo (pasmo main.asm program.bin
 program.sym) building msx_main.asm or zx_main.asm from an example project
@@ -11,11 +12,18 @@ program.sym) building msx_main.asm or zx_main.asm from an example project
 sets on each frame, 11 bytes a frame. With --60hz the MSX reports a 60 Hz
 machine, and the player must skip every sixth interrupt. With --sfx the
 program plays a sound effect every 100 frames, and the check follows the
-sound data the way the player's format describes.
+sound data the way the player's format describes. With --adaptive the
+check calls cf_set_state, cf_set_intensity and cf_clear_state as the script
+says (tools/cf_runtime.py describes it) and expects the volumes that
+ConsoleAdaptive's table gives.
 
 The emulator covers the instructions our player and examples use.
 """
+import os
 import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from cf_runtime import Runtime, read_script  # noqa: E402
 
 REGS = 11
 
@@ -382,6 +390,18 @@ class Z80:
             a = disp(); return self.cb(a)
         raise RuntimeError("DD %02X not emulated at %04X" % (op, self.pc))
 
+    def call_sub(self, addr, a, limit=2000000):
+        """Calls the routine at addr with A set, until it returns."""
+        saved_sp, saved_pc = self.sp, self.pc
+        self.push(0xFFFF)
+        self.pc, self.a = addr, a & 0xFF
+        for _ in range(limit):
+            self.step()
+            if self.pc == 0xFFFF and self.sp == saved_sp:
+                self.pc = saved_pc
+                return
+        raise RuntimeError("no return from %04X" % addr)
+
     def run_to_halt(self, limit=2000000):
         self.halted = False
         for _ in range(limit):
@@ -436,6 +456,11 @@ def main():
     machine, program, symfile, expected_path = args[:4]
     hz60 = "--60hz" in args
     sfx = open(args[args.index("--sfx") + 1], "rb").read() if "--sfx" in args else None
+    adaptive = None
+    if "--adaptive" in args:
+        i = args.index("--adaptive")
+        adaptive = Runtime(open(args[i + 1], "rb").read())
+        script = read_script(args[i + 2])
     syms = {}
     for line in open(symfile):
         parts = line.split()
@@ -463,6 +488,11 @@ def main():
     calls = 0
     checked = 0
     for call in range(len(frames) * 6 // 5 if hz60 else len(frames)):
+        if adaptive is not None:
+            for kind, value in script.get(call, []):
+                adaptive.call(kind, value)
+                cpu.call_sub(syms["cf_" + ("set_state" if kind == "state" else "set_intensity" if kind == "intensity" else "clear_state")], value)
+            adaptive.step()
         cpu.run_to_halt()
         # Frames played so far: the first in ay_init, then one per call
         # less the ones a 60 Hz MSX skips.
@@ -482,6 +512,15 @@ def main():
             if call % 100 == 0:
                 n = (call // 100 - 1) % len(sounds)
                 playing = Stream(sfx, sounds[n], 0)
+        if adaptive is not None:
+            # Channels A, B and C: volume steps off, or silent; envelope
+            # volumes only when off.
+            for ch in range(3):
+                att, v = adaptive.att[ch], want[8 + ch]
+                if att == 255:
+                    want[8 + ch] = 0
+                elif att and not v & 0x10 and v:
+                    want[8 + ch] = max(v - att, 1)
         got = cpu.ay[:REGS]
         for r in range(REGS):
             mask = 0x3F if r == 7 else 0xFF
@@ -494,8 +533,9 @@ def main():
             print("Frame %d: the mixer must keep the MSX's I/O port A an input and B an output (%02X)" % (f, got[7]))
             sys.exit(1)
         checked += 1
-    print("%s: the Z80 player set the expected registers on all %d frames (%d register writes)%s" % (
-        machine, checked, cpu.ay_writes, " at 60 Hz" if hz60 else ""))
+    print("%s: the Z80 player set the expected registers on all %d frames (%d register writes)%s%s" % (
+        machine, checked, cpu.ay_writes, " at 60 Hz" if hz60 else "",
+        ", with adaptive states (%d state changes)" % sum(len(v) for v in script.values()) if adaptive is not None else ""))
 
 
 if __name__ == "__main__":

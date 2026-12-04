@@ -11,6 +11,8 @@ var psg: PcePsg
 var song := PackedByteArray()
 var sfx := PackedByteArray()
 var playing := false
+## The song's adaptive state table, as cf_adaptive.c plays it (optional).
+var adaptive: ConsoleAdaptive.Runtime
 
 var _c := 0
 var _pos := PackedInt32Array()
@@ -102,6 +104,8 @@ func start() -> void:
 		_loaded[c] = 255
 		_begin(_word(12 + c * 2))
 	_ended[SFX_CHANNEL] = 1
+	if adaptive:
+		adaptive.start()
 	playing = true
 
 
@@ -196,6 +200,13 @@ func _output(voice: int) -> void:
 	var level := 0
 	if _vol[_c] != 0 and value != 0 and _vol[_c] + value > 15:
 		level = _vol[_c] + value - 15
+	if adaptive and _c < 6 and adaptive.att[_c] != 0:
+		if adaptive.att[_c] == ConsoleAdaptive.OFF:
+			level = 0
+		elif level > adaptive.att[_c]:
+			level -= adaptive.att[_c]
+		elif level != 0:
+			level = 1
 	psg.write(PcePsg.CONTROL, 0x80 | _volume[level])
 
 
@@ -214,6 +225,8 @@ func _advance() -> void:
 func frame() -> void:
 	if not playing:
 		return
+	if adaptive:
+		adaptive.step()
 	var sfx_on := false
 	if not sfx.is_empty():
 		_c = SFX_CHANNEL

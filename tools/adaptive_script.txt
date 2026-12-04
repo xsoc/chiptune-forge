@@ -1,0 +1,7 @@
+30 intensity 0
+200 state 1
+700 intensity 240
+1500 clear
+1600 state 2
+1601 intensity 90
+2500 intensity 170

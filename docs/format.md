@@ -424,3 +424,43 @@ channel: three bytes per frame (volume, retrigger flag and duty; then the
 period, or the NR43 value for noise). Call `cf_sfx_play(&SFX_JUMP)` to start
 one and `cf_sfx_update()` once a frame. While a sound plays, `cf_sfx` mutes
 that channel in hUGEDriver and unmutes it when the sound ends.
+
+## Adaptive states on the consoles
+
+Console exports carry the song's states (Explore, Tension, Combat, Boss
+and any you add) so a game can switch them on the console, the way
+`ChipMusicPlayer.set_state` and `intensity` work in Godot. The arrangement
+stays fixed: each chip channel takes the level (off, low, mid or full) of
+the loudest song layer it is playing in that bar, as the console previews
+do. A change lands now, on the next bar or on the next phrase (four bars),
+from the song's transition rules. "Beat" rules land on the next bar, and
+changes are cuts: no crossfades or stingers.
+
+The table (`adaptive.bin`, or a C array) is described at the top of
+`scripts/targets/console_adaptive.gd`. It lists the song's bar start
+frames, and for each stretch of bars where the channels' layers stay the
+same, each state's attenuation per channel in the chip's own volume steps.
+Three runtimes read it, all with the same calls:
+
+| Runtime | Used by |
+| --- | --- |
+| `cf_adaptive.c` (portable C) | PC Engine |
+| `cf_adaptive_z80.asm` (Pasmo) | MSX and ZX Spectrum 128 |
+| `cf_adaptive_6502.s` (ca65) | Commodore 64 |
+
+How each player turns a channel down:
+
+- **PC Engine**: the player takes 2 dB volume steps off (low 5, mid 2) or
+  silences the channel.
+- **MSX and Spectrum**: the player takes AY volume steps off channels A, B
+  and C (low 3, mid 1). The drums share channel B. Envelope volumes stay
+  as they are unless the channel is off.
+- **Commodore 64**: off clears a voice's waveform and gate; low and mid
+  lower its sustain level (10 and 5 of 15). Voice 2 also carries the drums.
+  The PSID's jump table has set state at `$1010`, set intensity at `$1013`
+  and clear state at `$1016`, with the table's address at `$100E`.
+
+CI runs the C runtime against the GDScript one frame by frame
+(`tools/adaptive_check.c`), and runs the Z80 and 6502 players in their
+emulator checks with a script of state changes
+(`tools/adaptive_script.txt`).
