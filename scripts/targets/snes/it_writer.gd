@@ -20,8 +20,11 @@ const VERSION := 0x0214
 ## The module's bytes.
 ## With [param eight_bit], samples are 8-bit (for Maxmod on the GBA, which
 ## mixes 8-bit samples) instead of 16-bit.
-static func module_bytes(snes: SnesSong, eight_bit := false) -> PackedByteArray:
-	var layout := pattern_layout(snes)
+## With [param states], the module holds the song once per state as well,
+## in blocks of orders (see [ItStates]); pass the layout from
+## [method ItStates.layout].
+static func module_bytes(snes: SnesSong, eight_bit := false, states := {}) -> PackedByteArray:
+	var layout := pattern_layout(snes) if states.is_empty() else states
 	var patterns: Array = layout["patterns"]
 	var orders: Array = layout["orders"]
 	var message := song_message(snes)
@@ -161,7 +164,7 @@ static func _layout(rows: Array, breaks: Dictionary, size: int, snes: SnesSong) 
 			var cell = row[SnesSong.SFX_CHANNEL]
 			if cell != null and int(cell["command"]) == SnesSong.CMD_JUMP:
 				cell["param"] = loop_order
-	return {"patterns": patterns, "orders": orders.slice(0, MAX_ORDERS), "loop_order": loop_order}
+	return {"patterns": patterns, "orders": orders.slice(0, MAX_ORDERS), "loop_order": loop_order, "starts": starts}
 
 
 static func _pattern(rows: Array) -> PackedByteArray:

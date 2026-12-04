@@ -31,7 +31,9 @@ func _initialize() -> void:
 			continue
 		if card == "gus":
 			var gus: GusSong = PcCards.arrange(song, card)
-			_write(out.path_join("gus.it"), ItWriter.module_bytes(gus, false))
+			ConsoleAdaptive.attach(gus, song)
+			# With a block of orders per state; block 0 plays as arranged.
+			_write(out.path_join("gus.it"), ItWriter.module_bytes(gus, false, ItStates.layout(gus, ExportJob.GUS_STATE_PATTERNS)))
 			var gus_seq := GusSequencer.new(gus, 44100)
 			gus_seq.seek_step(0)
 			_write(out.path_join("gus_preview.wav"), ChipAudio.encode_wav_stereo(gus_seq.render(44100 * 12), 44100))

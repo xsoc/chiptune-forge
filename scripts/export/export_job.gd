@@ -477,10 +477,13 @@ static func for_gba_song(gba: GbaSong, options: Dictionary) -> ExportJob:
 	var prefix := sanitize(str(options.get("prefix", gba.title)))
 	if bool(options.get("console", true)):
 		job._tasks.append(func() -> bool:
-			job.files["gba/audio/%s.it" % prefix] = GbaWriter.module_bytes(gba)
+			var states := GbaWriter.states_layout(gba)
+			job.files["gba/audio/%s.it" % prefix] = GbaWriter.module_bytes(gba, states)
 			job.files["gba/Makefile"] = GbaWriter.makefile(prefix).to_utf8_buffer()
-			job.files["gba/main.c"] = GbaWriter.main_c(gba.title, ItWriter.module_id(prefix + ".it")).to_utf8_buffer()
-			job.files["gba/README.txt"] = GbaWriter.readme(prefix, gba).to_utf8_buffer()
+			job.files["gba/main.c"] = GbaWriter.main_c(gba.title, ItWriter.module_id(prefix + ".it"), [], true).to_utf8_buffer()
+			job.files["gba/song_states.h"] = ItStates.header(gba, states).to_utf8_buffer()
+			job.files["gba/cf_module.c"] = ItStates.runtime().to_utf8_buffer()
+			job.files["gba/README.txt"] = (GbaWriter.readme(prefix, gba) + "\n".join(ItStates.readme(gba, states, "audio/%s.it" % prefix, "call mmPosition(cf_order(order))")) + "\n").to_utf8_buffer()
 			return true)
 	if bool(options.get("midi", false)):
 		job._tasks.append(func() -> bool:
@@ -949,6 +952,11 @@ static func _for_tandy_song(sms: SmsSong, options: Dictionary) -> ExportJob:
 	return job
 
 
+## Most patterns in the Gravis Ultrasound's module with states (Impulse
+## Tracker's limit).
+const GUS_STATE_PATTERNS := 200
+
+
 ## The Gravis Ultrasound: the song as an Impulse Tracker module with 16-bit
 ## samples.
 static func _for_gus_song(gus: GusSong, options: Dictionary) -> ExportJob:
@@ -956,7 +964,10 @@ static func _for_gus_song(gus: GusSong, options: Dictionary) -> ExportJob:
 	var prefix := sanitize(str(options.get("prefix", gus.title)))
 	if bool(options.get("console", true)):
 		job._tasks.append(func() -> bool:
-			job.files["pc/%s.it" % prefix] = ItWriter.module_bytes(gus, false)
+			var states := ItStates.layout(gus, GUS_STATE_PATTERNS)
+			job.files["pc/%s.it" % prefix] = ItWriter.module_bytes(gus, false, states)
+			job.files["pc/song_states.h"] = ItStates.header(gus, states).to_utf8_buffer()
+			job.files["pc/cf_module.c"] = ItStates.runtime().to_utf8_buffer()
 			job.files["pc/README.txt"] = "\n".join([
 				"%s: music for the Gravis Ultrasound" % prefix,
 				"",
@@ -965,7 +976,7 @@ static func _for_gus_song(gus: GusSong, options: Dictionary) -> ExportJob:
 				"        the Galaxy player, USMP), and OpenMPT and Schism Tracker open it.",
 				"",
 				"Channels 1 to 7 play the music; sound effects can use any voice it leaves free.",
-			]).to_utf8_buffer()
+			] + Array(ItStates.readme(gus, states, prefix + ".it", "have your player jump there (its set-position call)"))).to_utf8_buffer()
 			return true)
 	_pc_common(job, gus, gus.source, prefix, options, "pc/       The song as an Impulse Tracker module. See pc/README.txt.", "the Gravis Ultrasound")
 	return job

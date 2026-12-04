@@ -175,3 +175,57 @@ func test_dos_cards_get_tables_and_filters() -> void:
 			check(job.files.has(name), "%s: %s" % [card, name])
 		var readme: String = job.files["pc/README.txt"].get_string_from_utf8()
 		check(readme.contains("cf_dos_refresh"), "%s: the README says how to use the filter" % card)
+
+
+func test_module_blocks_per_state() -> void:
+	var song := _song()
+	var gba: GbaSong = ExportJob.arrange("gba", song)
+	var lay := GbaWriter.states_layout(gba)
+	var n := int(lay["block_orders"])
+	var count := int(lay["states"])
+	check_eq(count, song.data["states"].size(), "a block for every state")
+	check_eq((lay["orders"] as Array).size(), n * (count + 1) + (0 if gba.looping else 1), "blocks of the same length")
+	var plain := ItWriter.pattern_layout(gba)
+	check_eq(n, (plain["orders"] as Array).size(), "a block has the module's orders")
+	# Block 0 is the song as arranged.
+	var patterns: Array = lay["patterns"]
+	for i in n:
+		check_eq(var_to_str(_without_jumps(patterns[lay["orders"][i]])), var_to_str(_without_jumps(plain["patterns"][plain["orders"][i]])), "order %d as arranged" % i)
+	# Each block jumps back to its own loop.
+	for b in count + 1:
+		var last: Array = patterns[lay["orders"][(b + 1) * n - 1]]
+		var cell: Dictionary = last[-1][SnesSong.SFX_CHANNEL]
+		check_eq(int(cell["param"]), b * n + int(plain["loop_order"]), "block %d loops to itself" % b)
+	# A state with a layer off silences the channels carrying only it.
+	var tab: Dictionary = lay["table"]
+	var quiet := 0
+	for s in count:
+		var rows := ItStates.state_rows(gba, tab, s)
+		for r in rows.size():
+			for c in ItStates.CHANNELS:
+				var cell = rows[r][c]
+				if cell != null and int(cell["volume"]) == 0:
+					quiet += 1
+	check(quiet > 0, "some state turns a channel off")
+	var header := ItStates.header(gba, lay)
+	check(header.contains("#define CF_BLOCK_ORDERS %d" % n), "the header says how long a block is")
+	check(ItStates.runtime().contains("cf_order"), "the runtime")
+	var job := ExportJob.for_gba_song(gba, {"wav": false, "prefix": "s"})
+	job.run()
+	for name in ["gba/song_states.h", "gba/cf_module.c", "gba/audio/s.it"]:
+		check(job.files.has(name), "GBA export: " + name)
+	check(job.files["gba/main.c"].get_string_from_utf8().contains("mmPosition(order)"), "the example moves between blocks")
+	var gus: GusSong = ExportJob.arrange("pc", song, {"card": "gus"})
+	var gus_job := ExportJob.for_pc_song(gus, {"wav": false, "prefix": "s"})
+	gus_job.run()
+	check(gus_job.files.has("pc/song_states.h") and gus_job.files.has("pc/cf_module.c"), "GUS export: states")
+	check(gus_job.files["pc/README.txt"].get_string_from_utf8().contains("cf_order"), "GUS README says how to switch")
+
+
+func _without_jumps(rows: Array) -> Array:
+	var out: Array = []
+	for row in rows:
+		var copy: Array = (row as Array).duplicate(true)
+		copy[SnesSong.SFX_CHANNEL] = null
+		out.append(copy)
+	return out

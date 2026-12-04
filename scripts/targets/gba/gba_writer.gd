@@ -6,9 +6,19 @@ extends RefCounted
 ## 8-bit WAVs in the same soundbank.
 
 
-## The module, as mmutil takes it.
-static func module_bytes(gba: GbaSong) -> PackedByteArray:
-	return ItWriter.module_bytes(gba, true)
+## Most patterns in a module with states (mmutil takes up to 255).
+const MAX_STATE_PATTERNS := 200
+
+
+## The module, as mmutil takes it. With [param states] (from
+## [method states_layout]), it holds a block of orders per state.
+static func module_bytes(gba: GbaSong, states := {}) -> PackedByteArray:
+	return ItWriter.module_bytes(gba, true, states)
+
+
+## The module's layout with a block of orders per state ([ItStates]).
+static func states_layout(gba: GbaSong) -> Dictionary:
+	return ItStates.layout(gba, MAX_STATE_PATTERNS)
 
 
 ## A Makefile for devkitARM that builds the soundbank from audio/ with
@@ -45,7 +55,7 @@ static func makefile(rom: String) -> String:
 		"\tcd build && $(TOOLS)/bin2s -a 4 soundbank.bin > soundbank_bin.s",
 		"\t$(CC) -x assembler-with-cpp -c build/soundbank_bin.s -o $@",
 		"",
-		"build/main.o: main.c build/soundbank.h",
+		"build/main.o: main.c build/soundbank.h $(wildcard song_states.h cf_module.c)",
 		"\t$(CC) $(CFLAGS) -c main.c -o $@",
 		"",
 		"clean:",
@@ -55,7 +65,7 @@ static func makefile(rom: String) -> String:
 
 ## A minimal libgba program that plays the song in a loop (and, with sound
 ## effects, plays the next one every two seconds).
-static func main_c(title: String, module: String, sfx_symbols: PackedStringArray = []) -> String:
+static func main_c(title: String, module: String, sfx_symbols: PackedStringArray = [], adaptive := false) -> String:
 	var lines := PackedStringArray([
 		"// %s: plays the song with Maxmod on the Game Boy Advance." % title,
 		"// Made with Chiptune Forge.",
@@ -67,6 +77,13 @@ static func main_c(title: String, module: String, sfx_symbols: PackedStringArray
 		"extern const u8 soundbank_bin[];",
 		"",
 	])
+	if adaptive:
+		lines.append_array([
+			"// The song's states: a block of orders each (see README.txt).",
+			"#include \"song_states.h\"",
+			"#include \"cf_module.c\"",
+			"",
+		])
 	if not sfx_symbols.is_empty():
 		lines.append("static const mm_word sounds[] = { %s };" % ", ".join(sfx_symbols))
 		lines.append("")
@@ -87,12 +104,39 @@ static func main_c(title: String, module: String, sfx_symbols: PackedStringArray
 			"    int frames = 0;",
 			"    int next = 0;",
 		])
+	if adaptive:
+		lines.append_array([
+			"    mm_word order = 0xFFFF;",
+			"    unsigned char demo_state = 0;",
+		])
 	lines.append_array([
 		"    while (1)",
 		"    {",
 		"        VBlankIntrWait();",
 		"        mmFrame();",
 	])
+	if adaptive:
+		lines.append_array([
+			"        // A: the next state; B: the song as arranged.",
+			"        scanKeys();",
+			"        if ((keysDown() & KEY_A) && CF_STATE_COUNT > 0)",
+			"        {",
+			"            cf_set_state(demo_state);",
+			"            demo_state = (demo_state + 1) % (CF_STATE_COUNT > 0 ? CF_STATE_COUNT : 1);",
+			"        }",
+			"        if (keysDown() & KEY_B)",
+			"            cf_clear_state();",
+			"        // As each order starts, move to the same order in the state's block.",
+			"        if (mmGetPosition() != order)",
+			"        {",
+			"            order = mmGetPosition();",
+			"            if (cf_order(order) != order)",
+			"            {",
+			"                order = cf_order(order);",
+			"                mmPosition(order);",
+			"            }",
+			"        }",
+		])
 	if not sfx_symbols.is_empty():
 		lines.append_array([
 			"        // Every two seconds, the next sound effect.",
