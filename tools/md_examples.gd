@@ -22,12 +22,15 @@ func _initialize() -> void:
 	DirAccess.make_dir_recursive_absolute(src)
 	var res_lines: PackedStringArray = []
 	var first := ""
+	var state_symbols: PackedStringArray = []
 	for entry in SONGS:
 		var s := SongSettings.new()
 		s.vibes.assign([entry[0]])
 		s.style = entry[1]
 		s.seed_text = entry[2]
-		var md := MdArranger.arrange(SongGenerator.generate(s))
+		var song := SongGenerator.generate(s)
+		var md := MdArranger.arrange(song)
+		ConsoleAdaptive.attach(md, song)
 		var name := "song_" + ExportJob.sanitize("%s %s" % [entry[0], entry[1]])
 		var vgm := MdVgmWriter.vgm_bytes(MdVgmWriter.record(md), md.title, "CI example")
 		_write(out.path_join(name + ".vgm"), vgm)
@@ -35,6 +38,17 @@ func _initialize() -> void:
 		res_lines.append(MdVgmWriter.res_line(name, name + ".vgm"))
 		if first == "":
 			first = name
+			# A copy of the song per state, for main.c to switch between; the
+			# copies go through the XGM check too.
+			for i in MdVgmWriter.state_suffixes(md).size():
+				var copy := "%s_%s" % [name, MdVgmWriter.state_suffixes(md)[i]]
+				var data := MdVgmWriter.vgm_bytes(MdVgmWriter.record_state(md, i - 1 if i > 0 else 255), md.title, "CI example")
+				_write(out.path_join(copy + ".vgm"), data)
+				_write(res.path_join(copy + ".vgm"), data)
+				res_lines.append(MdVgmWriter.res_line(PsgWriter.symbol(copy), copy + ".vgm"))
+				state_symbols.append(PsgWriter.symbol(copy))
+			_write(src.path_join("song_states.h"), MdVgmWriter.states_header(md).to_utf8_buffer())
+			_write(src.path_join("cf_module.c"), ItStates.runtime().to_utf8_buffer())
 			var seq := MdSequencer.new(md, 44100)
 			seq.seek_step(0)
 			var frames := seq.render(44100 * 12)
@@ -48,13 +62,13 @@ func _initialize() -> void:
 			_write(res.path_join(sfx.name + ".wav"), sfx.wav_bytes())
 	_write(res.path_join("resources.res"), ("\n".join(res_lines) + "\n" + MdSfx.res_lines(sounds)).to_utf8_buffer())
 	# The README's program, plus the README's sound setup, so CI compiles both.
-	var main := MdVgmWriter.main_c(first, "Chiptune Forge CI")
+	var main := MdVgmWriter.main_c(first, "Chiptune Forge CI", state_symbols)
 	var setup: PackedStringArray = []
 	for i in sounds.size():
 		var sym := MdSfx.symbol((sounds[i] as MdSfx).name)
 		setup.append("    XGM_setPCM(%d, %s, sizeof(%s));" % [64 + i, sym, sym])
 	setup.append("    XGM_startPlayPCM(64, 1, SOUND_PCM_CH2);")
-	main = main.replace("    XGM_startPlay(", "\n".join(setup) + "\n    XGM_startPlay(")
+	main = main.replace("    XGM_startPlay(%s);" % first, "\n".join(setup) + "\n    XGM_startPlay(%s);" % first)
 	_write(src.path_join("main.c"), main.to_utf8_buffer())
 	print("Wrote the Mega Drive example project to ", out)
 	quit()

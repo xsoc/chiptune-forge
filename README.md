@@ -49,8 +49,9 @@ runs on phones, desktops and the web, and it exports straight into Godot.
   `cf_set_intensity` turn each chip channel down or off as its part's level
   says. The GBA and Gravis Ultrasound modules hold a block of orders per
   state, and the game moves to the same order in another block as a pattern
-  starts. The SNES and Mega Drive exports play one fixed arrangement for
-  now. See
+  starts. The Mega Drive export has a copy of the song's loop per state,
+  which the example starts when the song reaches its loop end. The SNES
+  export plays one fixed arrangement for now. See
   [docs/format.md](docs/format.md#adaptive-states-on-the-consoles).
 - **Exports.** `.chipsong`, `.chipsfx` and `.chipkit` JSON for the Godot
   plugin, WAV with loop points (or one WAV per layer), OGG Vorbis with loop
