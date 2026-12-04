@@ -14,6 +14,9 @@ extends NesPlayer
 
 ## Channels this player may write, as a bit mask over [MdSong] channels.
 var channel_mask := 0x3FF
+## Adaptive state attenuation per channel, in 2 dB levels
+## ([member ConsoleAdaptive.Runtime.att]; 255 silent), or empty for none.
+var adaptive_att := PackedInt32Array()
 
 # FM: per channel, the instrument whose patch is loaded (-1 none), the last
 # A4/A0 values and carrier attenuation written, and whether keyed.
@@ -92,7 +95,7 @@ func _output_fm(channel: int) -> void:
 	var patch: Dictionary = inst.get("fm", {})
 	if patch.is_empty():
 		return
-	var level := SmsSong.mix_level(ch.volume, ch.value("volume", 15))
+	var level := _adapt(channel, SmsSong.mix_level(ch.volume, ch.value("volume", 15)))
 	var atten := MdSong.level_atten(level)
 	var index := _inst_index[channel]
 	if _patch[channel] != index:
@@ -129,7 +132,7 @@ func _output_fm(channel: int) -> void:
 
 func _output_psg(psg_channel: int) -> void:
 	var ch = _ch[psg_channel + MdSong.SQUARE1]
-	var level := SmsSong.mix_level(ch.volume, ch.value("volume", 15)) if ch.note > 0 else 0
+	var level := _adapt(psg_channel + MdSong.SQUARE1, SmsSong.mix_level(ch.volume, ch.value("volume", 15))) if ch.note > 0 else 0
 	var latch := psg_channel << 5
 	if psg_channel < 3:
 		if ch.note > 0:
@@ -151,6 +154,18 @@ func _output_psg(psg_channel: int) -> void:
 	if level != _sent_level[psg_channel]:
 		apu.psg_write(0x90 | latch | (15 - level))
 		_sent_level[psg_channel] = level
+
+
+## [param level] (0 to 15) turned down by the channel's adaptive state
+## attenuation; a sounding note stays at 1 or more unless the state turns
+## the channel off.
+func _adapt(channel: int, level: int) -> int:
+	if adaptive_att.is_empty() or level <= 0:
+		return level
+	var a := adaptive_att[channel]
+	if a == ConsoleAdaptive.OFF:
+		return 0
+	return maxi(level - a, 1)
 
 
 func get_channel_volume(channel: int) -> int:

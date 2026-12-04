@@ -229,3 +229,28 @@ func _without_jumps(rows: Array) -> Array:
 		copy[SnesSong.SFX_CHANNEL] = null
 		out.append(copy)
 	return out
+func test_mega_drive_state_copies() -> void:
+	var song := _song()
+	var md: MdSong = ExportJob.arrange("genesis", song)
+	var suffixes := MdVgmWriter.state_suffixes(md)
+	check_eq(suffixes.size(), song.data["states"].size() + 1, "a copy as arranged and one per state")
+	var full := MdVgmWriter.record(md)
+	var arranged := MdVgmWriter.record_state(md, 255)
+	var loop := int(full["loop_frame"])
+	check_eq((arranged["frames"] as Array).size(), (full["frames"] as Array).size() - loop, "the copy holds the loop")
+	check_eq(int(arranged["loop_frame"]), 0, "and loops whole")
+	# Some state writes quieter levels than the song as arranged.
+	var differs := false
+	for s in suffixes.size() - 1:
+		var copy := MdVgmWriter.record_state(md, s)
+		if var_to_str(copy["frames"]) != var_to_str(arranged["frames"]):
+			differs = true
+	check(differs, "the states change what the chips are sent")
+	var job := ExportJob.for_md_song(md, {"wav": false, "prefix": "s"})
+	job.run()
+	for suffix in suffixes:
+		check(job.files.has("genesis/s_%s.vgm" % suffix), "the export has s_%s.vgm" % suffix)
+	check(job.files.has("genesis/song_states.h") and job.files.has("genesis/cf_module.c"), "the state calls")
+	var main: String = job.files["genesis/main.c"].get_string_from_utf8()
+	check(main.contains("cf_md_frame()") and main.contains("s_arranged"), "main.c switches between the copies")
+	check(job.files["genesis/resources.res"].get_string_from_utf8().contains("s_arranged.vgm"), "the copies are resources")
