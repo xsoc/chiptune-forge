@@ -31,6 +31,11 @@ static func tables() -> Dictionary:
 		"gameboy": func(a: Object) -> PackedByteArray: return GbCWriter.adaptive_bytes(a),
 		"nes": func(a: Object) -> PackedByteArray: return FamiStudioAsmWriter.adaptive_bytes(a),
 		"sms": func(a: Object) -> PackedByteArray: return PsgWriter.adaptive_bytes(a),
+		# DOS cards: "pc_" and the card.
+		"pc_adlib": func(a: Object) -> PackedByteArray: return PcAdaptive.table_bytes(a),
+		"pc_sb16": func(a: Object) -> PackedByteArray: return PcAdaptive.table_bytes(a),
+		"pc_tandy": func(a: Object) -> PackedByteArray: return PcAdaptive.table_bytes(a),
+		"pc_mt32": func(a: Object) -> PackedByteArray: return PcAdaptive.table_bytes(a),
 	}
 
 
@@ -45,7 +50,7 @@ func _initialize() -> void:
 	var all := tables()
 	var SCRIPT := script_calls()
 	for target in all:
-		var arranged: Object = ExportJob.arrange(target, song)
+		var arranged: Object = ExportJob.arrange("pc", song, {"card": target.substr(3)}) if target.begins_with("pc_") else ExportJob.arrange(target, song)
 		var data: PackedByteArray = all[target].call(arranged)
 		var runtime := ConsoleAdaptive.Runtime.new(data)
 		var frames := runtime._w(12) + 1200
@@ -73,6 +78,9 @@ func _initialize() -> void:
 		_write(out.path_join(target + "_script.txt"), ("\n".join(script) + "\n").to_utf8_buffer())
 		_write(out.path_join(target + "_trace.txt"), ("\n".join(lines) + "\n").to_utf8_buffer())
 		_write(out.path_join(target + "_frames.txt"), str(frames).to_utf8_buffer())
+		if target.begins_with("pc_"):
+			# For tools/dos_filter_check.c.
+			_write(out.path_join(target + ".h"), PcAdaptive.header(arranged).to_utf8_buffer())
 		print("%s: %d bytes, %d states, %d frames traced" % [target, data.size(), runtime.state_count, frames])
 	quit()
 

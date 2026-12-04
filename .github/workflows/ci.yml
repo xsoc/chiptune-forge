@@ -59,6 +59,15 @@ jobs:
             cmp "${t}_c.txt" "${t}_trace.txt"
             echo "$(basename "$t"): $(wc -l < "${t}_c.txt") frames match"
           done
+      - name: Run the DOS filters (cf_dos.c) on the DOS tables
+        run: |
+          set -e
+          for pair in "pc_adlib CF_OPL" "pc_sb16 CF_OPL" "pc_tandy CF_PSG" "pc_mt32 CF_MIDI"; do
+            set -- $pair
+            cc -std=c89 -Wall -Wextra -Werror -Wno-unused-result -Wno-sign-compare -D$2 -include "adaptive/$1.h" -I assets/adaptive -o dos_filter_check tools/dos_filter_check.c
+            echo -n "$1: "
+            ./dos_filter_check tools/adaptive_script.txt "$(cat "adaptive/$1_frames.txt")"
+          done
 
   gameboy:
     name: Game Boy ROMs

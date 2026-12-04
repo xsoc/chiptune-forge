@@ -444,7 +444,7 @@ Three runtimes read it, all with the same calls:
 
 | Runtime | Used by |
 | --- | --- |
-| `cf_adaptive.c` (portable C) | PC Engine, Game Boy, Master System |
+| `cf_adaptive.c` (portable C) | PC Engine, Game Boy, Master System, DOS |
 | `cf_adaptive_z80.asm` (Pasmo) | MSX and ZX Spectrum 128 |
 | `cf_adaptive_6502.s` (ca65) | Commodore 64, NES |
 
@@ -474,12 +474,24 @@ How each player turns a channel down:
   steps, low 5, mid 2) to devkitSMS PSGlib's
   `PSGSetMusicVolumeChannelsAttenuation`.
 
-The GBA (Maxmod), SNES (SNESMod), Mega Drive (XGM) and DOS PC exports
-have no table: those drivers run the whole module or register stream
-themselves and offer no per-channel volume, so they play one fixed
-arrangement.
+- **DOS (AdLib, Sound Blaster, Tandy, MT-32, General MIDI)**: the game
+  plays the IMF, DRO, VGM or MIDI file with its own player, so `cf_dos.c`
+  filters the bytes it sends to the card and `cf_dos_refresh` writes the
+  card again when a level moves. On the FM cards it adds to the total level
+  of each channel's carrier (and modulator, in additive mode), in 0.75 dB
+  steps (low 12, mid 5); `cf_opl_map` in `song_adaptive.h` says which
+  operator follows which channel, the rhythm mode's drums included. On the
+  Tandy it takes 2 dB steps off the SN76496's volume bytes (low 5, mid 2).
+  On the MIDI modules each MIDI channel is a table channel, and the filter
+  scales controller 7 by the attenuation in decibels (low 9, mid 4); a
+  frame there is one step of the song.
+
+The GBA (Maxmod), SNES (SNESMod), Mega Drive (XGM) and Gravis Ultrasound
+exports have no table yet: those drivers run the whole module themselves
+and offer no per-channel volume, so they play one fixed arrangement.
 
 CI runs the C runtime against the GDScript one frame by frame
 (`tools/adaptive_check.c`), and runs the Z80 and 6502 players in their
 emulator checks with a script of state changes
-(`tools/adaptive_script.txt`).
+(`tools/adaptive_script.txt`). `tools/dos_filter_check.c` runs the DOS
+filters through the same script.

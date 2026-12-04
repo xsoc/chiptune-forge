@@ -149,3 +149,29 @@ func test_game_boy_nes_and_master_system_exports() -> void:
 	var names: PackedStringArray = job.files.keys()
 	check(names.has("sms/cf_sms.c") and names.has("sms/cf_adaptive.c"), "the Master System export has the glue")
 	check(job.files["sms/cf_sms.c"].get_string_from_utf8().contains("PSGSetMusicVolumeChannelsAttenuation"), "through PSGlib's attenuation")
+
+
+func test_dos_cards_get_tables_and_filters() -> void:
+	var song := _song()
+	var opl: OplSong = ExportJob.arrange("pc", song, {"card": "adlib"})
+	var map := PcAdaptive.opl_map(opl)
+	for i in opl.layout.size():
+		var v: Dictionary = opl.layout[i]
+		if str(v["drum"]) == "":
+			var car: int = Opl.OP_OFFSET[int(v["ch"])] + 3
+			check_eq(map[int(v["bank"]) * 22 + car], i, "%s's carrier follows its channel" % v["name"])
+			check_eq(map[int(v["bank"]) * 22 + car - 3], i | 0x80, "%s's modulator, in additive mode" % v["name"])
+	var rt := ConsoleAdaptive.Runtime.new(PcAdaptive.table_bytes(opl))
+	check_eq(rt.channels, opl.layout.size(), "a table channel per FM voice")
+	check_eq(rt.state_count, song.data["states"].size(), "every state")
+	var mod: ModuleSong = ExportJob.arrange("pc", song, {"card": "gm"})
+	var midi := ConsoleAdaptive.Runtime.new(PcAdaptive.table_bytes(mod))
+	check_eq(midi.channels, 16, "a table channel per MIDI channel")
+	for card in ["adlib", "tandy", "mt32"]:
+		var arranged: Object = ExportJob.arrange("pc", song, {"card": card})
+		var job := ExportJob.for_pc_song(arranged, {"wav": false, "prefix": "s"})
+		job.run()
+		for name in ["pc/song_adaptive.h", "pc/cf_adaptive.c", "pc/cf_dos.c"]:
+			check(job.files.has(name), "%s: %s" % [card, name])
+		var readme: String = job.files["pc/README.txt"].get_string_from_utf8()
+		check(readme.contains("cf_dos_refresh"), "%s: the README says how to use the filter" % card)
