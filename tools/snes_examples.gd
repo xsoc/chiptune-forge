@@ -29,9 +29,13 @@ func _initialize() -> void:
 		s.style = entry[1]
 		s.seed_text = entry[2]
 		var started := Time.get_ticks_msec()
-		var snes := SnesArranger.arrange(SongGenerator.generate(s))
+		var song := SongGenerator.generate(s)
+		var snes := SnesArranger.arrange(song)
+		ConsoleAdaptive.attach(snes, song)
 		var name := "song_" + ExportJob.sanitize("%s %s" % [entry[0], entry[1]])
-		var it := ItWriter.module_bytes(snes)
+		# With a block of orders per state that fits; block 0 plays as arranged.
+		var states := ItWriter.states_layout(snes)
+		var it := ItWriter.module_bytes(snes, false, states)
 		_write(out.path_join(name + ".it"), it)
 		for sample in snes.samples:
 			samples[sample] = true
@@ -40,7 +44,11 @@ func _initialize() -> void:
 			first = name
 			_write(project.path_join("res/%s.it" % name), it)
 			_write(project.path_join("Makefile"), ItWriter.makefile(name).to_utf8_buffer())
-			_write(project.path_join("main.c"), ItWriter.main_c(name, "Chiptune Forge CI").to_utf8_buffer())
+			_write(project.path_join("main.c"), ItWriter.main_c(name, "Chiptune Forge CI", true).to_utf8_buffer())
+			DirAccess.make_dir_recursive_absolute(project.path_join("states"))
+			_write(project.path_join("states/song_states.h"), ItStates.header(snes, states).to_utf8_buffer())
+			_write(project.path_join("states/cf_module.c"), ItStates.runtime().to_utf8_buffer())
+			print("  %d of %d states fit, %d orders" % [int(states["states"]), ConsoleAdaptive.names_of(snes).size(), (states["orders"] as Array).size()])
 			started = Time.get_ticks_msec()
 			var seq := SnesSequencer.new(snes, 44100)
 			seq.seek_step(0)

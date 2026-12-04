@@ -96,7 +96,9 @@ static func _scaled(volume: int, gain: float) -> int:
 ## {patterns, orders, loop_order} plus block_orders (orders a block),
 ## states (how many state blocks follow block 0; fewer than the song's
 ## when they wouldn't fit the module) and table.
-static func layout(snes: SnesSong, max_patterns: int) -> Dictionary:
+## With [param max_bytes] (0 or more), the patterns must also fit in that
+## many bytes (as Impulse Tracker packs them), for the SNES's audio RAM.
+static func layout(snes: SnesSong, max_patterns: int, max_bytes := -1) -> Dictionary:
 	var tab := table(snes)
 	var base := ItWriter.pattern_layout(snes)
 	var starts: Array = base["starts"]
@@ -106,13 +108,22 @@ static func layout(snes: SnesSong, max_patterns: int) -> Dictionary:
 		variants.append(state_rows(snes, tab, s))
 	while true:
 		var result := _blocks(snes, variants, starts, int(base["loop_order"]))
-		if (result["orders"] as Array).size() <= ItWriter.MAX_ORDERS and (result["patterns"] as Array).size() <= max_patterns:
+		if (result["orders"] as Array).size() <= ItWriter.MAX_ORDERS and (result["patterns"] as Array).size() <= max_patterns \
+				and (max_bytes < 0 or variants.size() == 1 or pattern_bytes(result) <= max_bytes):
 			result["block_orders"] = n
 			result["states"] = variants.size() - 1
 			result["table"] = tab
 			return result
 		variants.pop_back()
 	return {}
+
+
+## The bytes of a layout's patterns, packed as in the module.
+static func pattern_bytes(lay: Dictionary) -> int:
+	var total := 0
+	for p in lay["patterns"]:
+		total += ItWriter._pattern(p).size()
+	return total
 
 
 static func _copy_rows(rows: Array) -> Array:

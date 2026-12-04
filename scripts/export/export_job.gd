@@ -559,10 +559,13 @@ static func for_snes_song(snes: SnesSong, options: Dictionary) -> ExportJob:
 	var prefix := sanitize(str(options.get("prefix", snes.title)))
 	if bool(options.get("console", true)):
 		job._tasks.append(func() -> bool:
-			job.files["snes/res/%s.it" % prefix] = ItWriter.module_bytes(snes)
+			var states := ItWriter.states_layout(snes)
+			job.files["snes/res/%s.it" % prefix] = ItWriter.module_bytes(snes, false, states)
 			job.files["snes/Makefile"] = ItWriter.makefile(prefix).to_utf8_buffer()
-			job.files["snes/main.c"] = ItWriter.main_c(prefix, snes.title).to_utf8_buffer()
-			job.files["snes/README.txt"] = ItWriter.readme(prefix, snes).to_utf8_buffer()
+			job.files["snes/main.c"] = ItWriter.main_c(prefix, snes.title, true).to_utf8_buffer()
+			job.files["snes/states/song_states.h"] = ItStates.header(snes, states).to_utf8_buffer()
+			job.files["snes/states/cf_module.c"] = ItStates.runtime().to_utf8_buffer()
+			job.files["snes/README.txt"] = (ItWriter.readme(prefix, snes) + "\n".join(ItStates.readme(snes, states, "res/%s.it" % prefix, "call spcPlay(cf_order(order)) (spcReadPosition() gives the order playing)")) + "\n").to_utf8_buffer()
 			return true)
 	if bool(options.get("midi", false)):
 		job._tasks.append(func() -> bool:

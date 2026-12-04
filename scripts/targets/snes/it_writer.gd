@@ -365,19 +365,48 @@ static func makefile(prefix: String) -> String:
 
 
 ## A minimal PVSnesLib program that plays the song in a loop.
-static func main_c(prefix: String, title: String) -> String:
+## The module's layout with a block of orders per state ([ItStates]),
+## with as many states as fit in SNESMod's 64 patterns and in 80% of the
+## audio RAM the samples and echo leave.
+static func states_layout(snes: SnesSong) -> Dictionary:
+	return ItStates.layout(snes, MAX_PATTERNS, int(int(snes.ram_use()["free"]) * 0.8))
+
+
+## With [param adaptive], it includes states/song_states.h and
+## states/cf_module.c and moves to the current state's block of orders as
+## each order starts: A picks the next state, B the song as arranged.
+static func main_c(prefix: String, title: String, adaptive := false) -> String:
 	var id := module_id(prefix + ".it")
-	return "\n".join([
+	var lines: PackedStringArray = [
 		"// %s: plays the song with SNESMod, PVSnesLib's sound driver." % title,
 		"// Made with Chiptune Forge.",
 		"#include <snes.h>",
 		"",
 		"#include \"res/soundbank.h\"",
 		"",
+	]
+	if adaptive:
+		lines.append_array([
+			"// The song's states: a block of orders each (see README.txt).",
+			"#include \"states/song_states.h\"",
+			"#include \"states/cf_module.c\"",
+			"",
+		])
+	lines.append_array([
 		"extern char SOUNDBANK__;",
 		"",
 		"int main(void)",
 		"{",
+	])
+	if adaptive:
+		lines.append_array([
+			"    u16 pad;",
+			"    u16 pad_last = 0;",
+			"    u8 demo_state = 0;",
+			"    u8 order = 0;",
+			"    u8 now;",
+		])
+	lines.append_array([
 		"    spcBoot();",
 		"    spcSetBank(&SOUNDBANK__);",
 		"    spcLoad(%s);" % id,
@@ -390,11 +419,38 @@ static func main_c(prefix: String, title: String) -> String:
 		"    {",
 		"        spcProcess();",
 		"        WaitForVBlank();",
+	])
+	if adaptive:
+		lines.append_array([
+			"        // A: the next state; B: the song as arranged.",
+			"        pad = padsCurrent(0);",
+			"        if ((pad & ~pad_last & KEY_A) && CF_STATE_COUNT > 0)",
+			"        {",
+			"            cf_set_state(demo_state);",
+			"            demo_state = (demo_state + 1) % (CF_STATE_COUNT > 0 ? CF_STATE_COUNT : 1);",
+			"        }",
+			"        if (pad & ~pad_last & KEY_B)",
+			"            cf_clear_state();",
+			"        pad_last = pad;",
+			"        // As each order starts, move to the same order in the state's block.",
+			"        now = spcReadPosition();",
+			"        if (now != order)",
+			"        {",
+			"            order = now;",
+			"            if (cf_order(order) != order)",
+			"            {",
+			"                order = cf_order(order);",
+			"                spcPlay(order);",
+			"            }",
+			"        }",
+		])
+	lines.append_array([
 		"    }",
 		"    return 0;",
 		"}",
 		"",
 	])
+	return "\n".join(lines)
 
 
 ## How to use the export, for the README inside the zip.
