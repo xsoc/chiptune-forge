@@ -23,7 +23,9 @@ func _initialize() -> void:
 		s.vibes.assign([entry[0]])
 		s.style = entry[1]
 		s.seed_text = entry[2]
-		var nes := NesArranger.arrange(SongGenerator.generate(s))
+		var song := SongGenerator.generate(s)
+		var nes := NesArranger.arrange(song)
+		ConsoleAdaptive.attach(nes, song)
 		var name := "song_" + ExportJob.sanitize("%s %s" % [entry[0], entry[1]])
 		_write(out.path_join(name + ".txt"), FamiStudioWriter.song_project(nes, nes.title, "Chiptune Forge CI example").to_utf8_buffer())
 		_write(out.path_join(name + ".s"), FamiStudioAsmWriter.song_data([nes], nes.title).to_utf8_buffer())

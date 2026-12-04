@@ -170,6 +170,58 @@ static func c_header(blobs: Dictionary, guard: String, comment: String) -> Strin
 
 
 ## How to use the exported data, for the README inside the zip.
+## The song's adaptive state table: the SN76489's volume moves 2 dB a step.
+static func adaptive_bytes(sms: SmsSong) -> PackedByteArray:
+	return ConsoleAdaptive.table_bytes(sms, 4, 2.0)
+
+
+## <base>_adaptive.h: the table as cf_table, with the state numbers.
+static func adaptive_header(sms: SmsSong) -> String:
+	return "\n".join([
+		"/* %s: adaptive states for cf_sms.c (cf_set_state, cf_set_intensity). */" % sms.title.replace("*/", ""),
+		ConsoleAdaptive.states_h(sms),
+		ConsoleAdaptive.c_array(adaptive_bytes(sms), "cf_table"),
+	])
+
+
+## cf_sms.c: the C runtime with the glue that hands each channel's level to
+## devkitSMS's PSGlib.
+static func adaptive_c(base: String) -> String:
+	return "\n".join([
+		"/* cf_sms.c: adaptive states for a Chiptune Forge song played by devkitSMS's",
+		"   PSGlib. Compile it with your game; it includes the song's table and",
+		"   cf_adaptive.c. Call cf_start() after PSGPlay, cf_sms_frame() every frame",
+		"   just before PSGFrame(), and cf_set_state / cf_set_intensity /",
+		"   cf_clear_state at any time (see cf_adaptive.c). It turns channels down",
+		"   with PSGSetMusicVolumeChannelsAttenuation, so don't use",
+		"   PSGSetMusicVolumeAttenuation at the same time. */",
+		"#include \"PSGlib.h\"",
+		"#include \"%s_adaptive.h\"" % base,
+		"#include \"cf_adaptive.c\"",
+		"",
+		"static unsigned char cf_sms_sent[4];",
+		"",
+		"void cf_sms_frame(void)",
+		"{",
+		"\tunsigned char c;",
+		"\tunsigned char changed;",
+		"\tunsigned char a;",
+		"\tcf_frame();",
+		"\tchanged = 0;",
+		"\tfor (c = 0; c < 4; ++c) {",
+		"\t\ta = cf_att[c] > 15 ? 15 : cf_att[c];",
+		"\t\tif (a != cf_sms_sent[c]) {",
+		"\t\t\tcf_sms_sent[c] = a;",
+		"\t\t\tchanged = 1;",
+		"\t\t}",
+		"\t}",
+		"\tif (changed)",
+		"\t\tPSGSetMusicVolumeChannelsAttenuation(cf_sms_sent[0], cf_sms_sent[1], cf_sms_sent[2], cf_sms_sent[3]);",
+		"}",
+		"",
+	])
+
+
 static func readme(kind: String, base: String, sounds: Array = []) -> String:
 	var lines: PackedStringArray = []
 	if kind == "sfx":
@@ -224,6 +276,16 @@ static func readme(kind: String, base: String, sounds: Array = []) -> String:
 			"",
 			"Link with PSGlib.rel (sdcc -mz80 ... PSGlib.rel). In assembly, incbin",
 			"%s.psg and call PSGPlay with its address, then PSGFrame every frame." % base,
+			"",
+			"Adaptive states: cf_sms.c (with %s_adaptive.h and cf_adaptive.c) lets" % base,
+			"your game switch the song's states. Compile cf_sms.c too, call cf_start()",
+			"after PSGPlay and cf_sms_frame() every frame just before PSGFrame(), then",
+			"cf_set_state(CF_STATE_COMBAT) (see %s_adaptive.h) or" % base,
+			"cf_set_intensity(0 to 255), and cf_clear_state() for the song as written.",
+			"Each channel takes the level (off, low, mid or full) of the song part it",
+			"plays, through PSGlib's per-channel attenuation; a change lands now, on",
+			"the next bar or on the next phrase, from the song's transition rules.",
+			"This needs a devkitSMS PSGlib with PSGSetMusicVolumeChannelsAttenuation.",
 			"",
 			"The data is uncompressed. PSGlib's psgcomp tool (in its tools folder)",
 			"compresses it, usually to about half, and PSGlib plays both forms.",

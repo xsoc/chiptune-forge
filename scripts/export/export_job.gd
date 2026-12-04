@@ -328,6 +328,9 @@ static func for_sms_song(sms: SmsSong, options: Dictionary) -> ExportJob:
 			job.files["sms/%s.vgm" % prefix] = PsgWriter.vgm_bytes(recorded)
 			job.files["sms/%s_psg.c" % prefix] = PsgWriter.c_source(blobs, "%s_psg.h" % prefix, credit).to_utf8_buffer()
 			job.files["sms/%s_psg.h" % prefix] = PsgWriter.c_header(blobs, PsgWriter.symbol(prefix).to_upper() + "_PSG_H", credit).to_utf8_buffer()
+			job.files["sms/%s_adaptive.h" % prefix] = PsgWriter.adaptive_header(sms).to_utf8_buffer()
+			job.files["sms/cf_sms.c"] = PsgWriter.adaptive_c(prefix).to_utf8_buffer()
+			job.files["sms/cf_adaptive.c"] = ConsoleAdaptive.runtime_c().to_utf8_buffer()
 			job.files["sms/README.txt"] = PsgWriter.readme("song", prefix).to_utf8_buffer()
 			return true)
 	if bool(options.get("midi", false)):

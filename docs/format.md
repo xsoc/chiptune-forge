@@ -444,9 +444,9 @@ Three runtimes read it, all with the same calls:
 
 | Runtime | Used by |
 | --- | --- |
-| `cf_adaptive.c` (portable C) | PC Engine |
+| `cf_adaptive.c` (portable C) | PC Engine, Game Boy, Master System |
 | `cf_adaptive_z80.asm` (Pasmo) | MSX and ZX Spectrum 128 |
-| `cf_adaptive_6502.s` (ca65) | Commodore 64 |
+| `cf_adaptive_6502.s` (ca65) | Commodore 64, NES |
 
 How each player turns a channel down:
 
@@ -459,6 +459,25 @@ How each player turns a channel down:
   lower its sustain level (10 and 5 of 15). Voice 2 also carries the drums.
   The PSID's jump table has set state at `$1010`, set intensity at `$1013`
   and clear state at `$1016`, with the table's address at `$100E`.
+
+- **Game Boy**: hUGEDriver can only mute a channel, so a channel is muted
+  (and silenced) when every part it plays is off; low and mid play at
+  full. The example's `music_tick` calls `cf_frame` before each
+  `hUGE_dosound`.
+- **NES**: our copy of FamiStudio's engine calls `famistudio_user_mix`
+  before sound effects when `FAMISTUDIO_CFG_USER_MIX` is defined (this
+  needs `FAMISTUDIO_CFG_SFX_SUPPORT`). The example's mix routine scales the
+  pulse and noise volumes (to 35% or 65%) or silences them; the triangle
+  is only on or off. `cf_mix_restore` after `famistudio_update` puts the
+  music's own volumes back.
+- **Master System**: `cf_sms.c` hands each channel's attenuation (2 dB
+  steps, low 5, mid 2) to devkitSMS PSGlib's
+  `PSGSetMusicVolumeChannelsAttenuation`.
+
+The GBA (Maxmod), SNES (SNESMod), Mega Drive (XGM) and DOS PC exports
+have no table: those drivers run the whole module or register stream
+themselves and offer no per-channel volume, so they play one fixed
+arrangement.
 
 CI runs the C runtime against the GDScript one frame by frame
 (`tools/adaptive_check.c`), and runs the Z80 and 6502 players in their
