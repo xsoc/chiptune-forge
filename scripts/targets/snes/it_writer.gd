@@ -365,11 +365,19 @@ static func makefile(prefix: String) -> String:
 
 
 ## A minimal PVSnesLib program that plays the song in a loop.
+## ROM bank size: smconv splits a soundbank bigger than this into banks
+## (SOUNDBANK__0, __1...), which main.c doesn't set up.
+const BANK_BYTES := 32768
+
+
 ## The module's layout with a block of orders per state ([ItStates]),
-## with as many states as fit in SNESMod's 64 patterns and in 80% of the
-## audio RAM the samples and echo leave.
+## with as many states as fit in SNESMod's 64 patterns, in 80% of the audio
+## RAM the samples and echo leave, and with the samples in one ROM bank
+## (less 1 KB for the soundbank's headers).
 static func states_layout(snes: SnesSong) -> Dictionary:
-	return ItStates.layout(snes, MAX_PATTERNS, int(int(snes.ram_use()["free"]) * 0.8))
+	var ram := snes.ram_use()
+	var budget := mini(int(int(ram["free"]) * 0.8), BANK_BYTES - 1024 - int(ram["bytes"]))
+	return ItStates.layout(snes, MAX_PATTERNS, budget)
 
 
 ## With [param adaptive], it includes states/song_states.h and

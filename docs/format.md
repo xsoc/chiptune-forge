@@ -507,8 +507,9 @@ How each player turns a channel down:
   that doesn't loop gets whole copies, which start when it ends.
 
 - **SNES**: the SNESMod module holds a block of orders per state, as on
-  the GBA, with as many states as fit in SNESMod's 64 patterns and in 80%
-  of the audio RAM the samples and echo leave (the README says which). The
+  the GBA, with as many states as fit in SNESMod's 64 patterns, in 80%
+  of the audio RAM the samples and echo leave, and in one 32 KB ROM bank
+  with the samples (the README says which). The
   example's `main.c` includes `states/song_states.h` and
   `states/cf_module.c` (kept out of the project folder, which PVSnesLib
   builds file by file) and calls `spcPlay(cf_order(order))` when
