@@ -410,9 +410,21 @@ static func for_md_song(md: MdSong, options: Dictionary) -> ExportJob:
 		job._tasks.append(func() -> bool:
 			var sym := PsgWriter.symbol(prefix)
 			job.files["genesis/%s.vgm" % prefix] = MdVgmWriter.vgm_bytes(MdVgmWriter.record(md), md.title, credit)
-			job.files["genesis/resources.res"] = (MdVgmWriter.res_line(sym, prefix + ".vgm") + "\n").to_utf8_buffer()
-			job.files["genesis/main.c"] = MdVgmWriter.main_c(sym, md.title).to_utf8_buffer()
-			job.files["genesis/README.txt"] = MdVgmWriter.readme(prefix).to_utf8_buffer()
+			var res: PackedStringArray = [MdVgmWriter.res_line(sym, prefix + ".vgm")]
+			var symbols: PackedStringArray = []
+			var suffixes := MdVgmWriter.state_suffixes(md)
+			if suffixes.size() > 1:
+				# A copy of the song for each state, for main.c to switch between.
+				for i in suffixes.size():
+					var name := "%s_%s" % [prefix, suffixes[i]]
+					job.files["genesis/%s.vgm" % name] = MdVgmWriter.vgm_bytes(MdVgmWriter.record_state(md, i - 1 if i > 0 else 255), md.title, credit)
+					res.append(MdVgmWriter.res_line(PsgWriter.symbol(name), name + ".vgm"))
+					symbols.append(PsgWriter.symbol(name))
+				job.files["genesis/song_states.h"] = MdVgmWriter.states_header(md).to_utf8_buffer()
+				job.files["genesis/cf_module.c"] = ItStates.runtime().to_utf8_buffer()
+			job.files["genesis/resources.res"] = ("\n".join(res) + "\n").to_utf8_buffer()
+			job.files["genesis/main.c"] = MdVgmWriter.main_c(sym, md.title, symbols).to_utf8_buffer()
+			job.files["genesis/README.txt"] = (MdVgmWriter.readme(prefix) + MdVgmWriter.states_readme(prefix, md)).to_utf8_buffer()
 			return true)
 	if bool(options.get("midi", false)):
 		job._tasks.append(func() -> bool:

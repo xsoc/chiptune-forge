@@ -498,9 +498,21 @@ How each player turns a channel down:
   calls `mmPosition` with it. Changes land at the next pattern. libopenmpt
   sees each block as a subsong.
 
-The SNES (SNESMod) and Mega Drive (XGM) exports have no states yet: those
-drivers run the whole module themselves and offer no per-channel volume,
-so they play one fixed arrangement.
+- **Mega Drive**: SGDK's XGM driver plays a whole song and has no volume
+  per channel, so the export has a copy of the song's loop for each state
+  (and `_arranged`, the song as arranged), recorded with the player turning
+  each channel down in 2 dB levels (low 5, mid 2) or off. `main.c`'s
+  `cf_md_frame` lets the song play to its loop end (`XGM_setLoopNumber(0)`)
+  when the state changes, then starts the new copy, which loops. A song
+  that doesn't loop gets whole copies, which start when it ends.
+
+- **SNES**: the SNESMod module holds a block of orders per state, as on
+  the GBA, with as many states as fit in SNESMod's 64 patterns and in 80%
+  of the audio RAM the samples and echo leave (the README says which). The
+  example's `main.c` includes `states/song_states.h` and
+  `states/cf_module.c` (kept out of the project folder, which PVSnesLib
+  builds file by file) and calls `spcPlay(cf_order(order))` when
+  `spcReadPosition()` shows a new order.
 
 CI runs the C runtime against the GDScript one frame by frame
 (`tools/adaptive_check.c`), and runs the Z80 and 6502 players in their
