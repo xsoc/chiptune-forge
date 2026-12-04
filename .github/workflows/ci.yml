@@ -386,7 +386,8 @@ jobs:
         run: |
           set -e
           # The SNESMod calls the states example uses.
-          grep -n "spcPlay\|spcReadPosition" "$PVSNESLIB_HOME/pvsneslib/include/snes/snesmod.h" || true
+          grep -rn "spc[A-Za-z]*(" "$PVSNESLIB_HOME/include/snes/snesmod.h" || true
+          grep -rln "spcGetCues\|spcReadPosition\|_spcPosition\|spc_pos" "$PVSNESLIB_HOME/source" 2>/dev/null | head || true
           for dir in snes_examples/project snes_examples/sfx; do
             make -C "$dir"
             ls -l "$dir"/*.sfc
