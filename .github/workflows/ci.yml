@@ -209,6 +209,11 @@ jobs:
         with:
           repository: sverx/PSGlib
           path: psglib
+      - uses: actions/checkout@v4
+        with:
+          repository: sverx/devkitSMS
+          path: devkitsms
+          sparse-checkout: PSGlib
       - name: Install Godot, SDCC and PSGlib's tools
         run: |
           set -e
@@ -223,6 +228,7 @@ jobs:
           gcc -O2 -o psgdecomp "$src/psgdecomp.c"
           echo "$RUNNER_TEMP/tools" >> $GITHUB_PATH
           sdcc --version | head -1
+          touch "$GITHUB_WORKSPACE/devkitsms/.gdignore" "$GITHUB_WORKSPACE/psglib/.gdignore"
       - name: Export example data
         run: |
           godot --headless --path . --import < /dev/null
@@ -247,6 +253,11 @@ jobs:
           for c in *_psg.c; do
             sdcc -mz80 -c "$c" -o "${c%.c}.rel"
             [ -s "${c%.c}.rel" ] || { echo "SDCC did not compile $c"; exit 1; }
+          done
+          # The adaptive state glue must compile against devkitSMS's PSGlib.
+          for dir in adaptive_*/; do
+            sdcc -mz80 -I "$GITHUB_WORKSPACE/devkitsms/PSGlib/src" -I "$dir" -c "$dir/cf_sms.c" -o "$dir/cf_sms.rel"
+            [ -s "$dir/cf_sms.rel" ] || { echo "SDCC did not compile $dir/cf_sms.c"; exit 1; }
           done
           for wav in *_preview.wav; do
             python3 ../tools/nes_check.py "$wav" 4

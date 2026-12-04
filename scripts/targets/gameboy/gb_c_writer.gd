@@ -39,6 +39,8 @@ static func song_project(gb: GbSong, symbol: String, title: String, credit: Stri
 	var files := song_files(gb, symbol, credit)
 	var sfx_demo := gb.sfx_channel >= 0
 	files["src/main.c"] = _song_main(gb, symbol, title).to_utf8_buffer()
+	files["src/song_adaptive.h"] = adaptive_header(gb).to_utf8_buffer()
+	files["src/cf_adaptive.c"] = ConsoleAdaptive.runtime_c().to_utf8_buffer()
 	if sfx_demo:
 		files["src/cf_sfx.h"] = CF_SFX_H.to_utf8_buffer()
 		files["src/cf_sfx.c"] = CF_SFX_C.to_utf8_buffer()
@@ -61,6 +63,22 @@ static func sfx_project(sounds: Array, kit_symbol: String, title: String) -> Dic
 	files["Makefile"] = _makefile(kit_symbol, title, "src/main.c src/%s.c src/cf_sfx.c" % kit_symbol, false).to_utf8_buffer()
 	files["README.txt"] = _sfx_readme(sounds, kit_symbol).to_utf8_buffer()
 	return files
+
+
+## The song's adaptive state table: hUGEDriver can only mute a channel, so
+## "low" and "mid" play at full and "off" mutes.
+static func adaptive_bytes(gb: GbSong) -> PackedByteArray:
+	return ConsoleAdaptive.bytes(ConsoleAdaptive.build(gb, 4, [0, 0]))
+
+
+## song_adaptive.h: the table as cf_table, with the state numbers.
+static func adaptive_header(gb: GbSong) -> String:
+	var lines := PackedStringArray([
+		"// %s: adaptive states for cf_adaptive.c (cf_set_state, cf_set_intensity)." % _comment(gb.title),
+		ConsoleAdaptive.states_h(gb),
+		ConsoleAdaptive.c_array(adaptive_bytes(gb), "cf_table"),
+	])
+	return "\n".join(lines)
 
 
 static func note_name(note: int) -> String:
@@ -298,6 +316,35 @@ static func _song_main(gb: GbSong, symbol: String, title: String) -> String:
 		"#include \"hUGEDriver.h\"",
 		"#include \"%s.h\"" % symbol,
 	])
+	lines.append_array([
+		"#include \"song_adaptive.h\"",
+		"#include \"cf_adaptive.c\"",
+		"",
+		"// Adaptive states: hUGEDriver leaves a muted channel alone, so a channel",
+		"// a state turns off is muted and silenced here; it plays again from its",
+		"// next note when the state brings it back.",
+		"static uint8_t cf_muted;",
+		"",
+		"static void music_tick(void) {",
+		"    uint8_t c, bit;",
+		"    cf_frame();",
+		"    for (c = 0, bit = 1; c < 4; ++c, bit <<= 1) {",
+		"        uint8_t off = cf_att[c] == CF_OFF;",
+		"        if (%s || off == ((cf_muted & bit) != 0)) continue;" % ("c == %d" % gb.sfx_channel if sfx else "0"),
+		"        hUGE_mute_channel(c, off ? HT_CH_MUTE : HT_CH_PLAY);",
+		"        cf_muted ^= bit;",
+		"        if (off) {",
+		"            if (c == 0) NR12_REG = 0;",
+		"            else if (c == 1) NR22_REG = 0;",
+		"            else if (c == 2) NR30_REG = 0;",
+		"            else NR42_REG = 0;",
+		"        } else if (c == 2) {",
+		"            NR30_REG = 0x80;",
+		"        }",
+		"    }",
+		"    hUGE_dosound();",
+		"}",
+	])
 	if sfx:
 		lines.append("#include \"cf_sfx.h\"")
 		lines.append("")
@@ -328,35 +375,42 @@ static func _song_main(gb: GbSong, symbol: String, title: String) -> String:
 	])
 	if sfx:
 		lines.append("    printf(\"\\n A: test sound\\n\");")
+	lines.append("    printf(\"\\n B: next state\\n SELECT: as written\\n\");")
 	lines.append_array([
 		"",
 		"    // The driver ticks from the timer interrupt, at the song's tempo.",
 		"    __critical {",
 		"        hUGE_init(&%s);" % symbol,
-		"        add_TIM(hUGE_dosound);",
+		"        cf_start();",
+		"        add_TIM(music_tick);",
 		"        TMA_REG = %s_TMA;" % up,
 		"        TAC_REG = %s_TAC;" % up,
 		"    }",
 		"    set_interrupts(VBL_IFLAG | TIM_IFLAG);",
 		"",
 	])
+	lines.append_array([
+		"    uint8_t keys = 0, last = 0, state = 0;",
+		"    while (1) {",
+		"        wait_vbl_done();",
+		"        keys = joypad();",
+	])
 	if sfx:
-		lines.append_array([
-			"    uint8_t keys = 0, last = 0;",
-			"    while (1) {",
-			"        wait_vbl_done();",
-			"        keys = joypad();",
-			"        if ((keys & J_A) && !(last & J_A)) cf_sfx_play(&demo_sfx);",
-			"        last = keys;",
-			"        cf_sfx_update();",
-			"    }",
-		])
-	else:
-		lines.append_array([
-			"    while (1) {",
-			"        wait_vbl_done();",
-			"    }",
-		])
+		lines.append("        if ((keys & J_A) && !(last & J_A)) cf_sfx_play(&demo_sfx);")
+	lines.append_array([
+		"        // In a game: cf_set_state(CF_STATE_COMBAT) or cf_set_intensity(0-255).",
+		"        if ((keys & J_B) && !(last & J_B) && CF_STATE_COUNT > 0) {",
+		"            __critical { cf_set_state(state); }",
+		"            if (++state >= CF_STATE_COUNT) state = 0;",
+		"        }",
+		"        if ((keys & J_SELECT) && !(last & J_SELECT)) {",
+		"            __critical { cf_clear_state(); }",
+		"        }",
+		"        last = keys;",
+	])
+	if sfx:
+		lines.append("        cf_sfx_update();")
+	lines.append("    }")
 	lines.append("}")
 	lines.append("")
 	return "\n".join(lines)
@@ -433,6 +487,18 @@ static func _song_readme(gb: GbSong, symbol: String, title: String) -> String:
 		"    from the timer interrupt with TMA_REG = %s_TMA and TAC_REG = %s_TAC." % [symbol.to_upper(), symbol.to_upper()],
 		"    That plays it at %.1f BPM. (Calling hUGE_dosound from VBlank instead also" % gb.get_bpm(),
 		"    works, but plays at %.1f BPM.)" % (59.7275 / gb.ticks_per_row * 15.0),
+		"",
+		"Adaptive states",
+		"  src/song_adaptive.h holds the song's states (CF_STATE_... numbers) for",
+		"  src/cf_adaptive.c. Call cf_start() after hUGE_init and cf_frame() just",
+		"  before each hUGE_dosound, as music_tick in src/main.c does, then",
+		"  cf_set_state(CF_STATE_COMBAT) or cf_set_intensity(0 to 255) at any time",
+		"  (inside __critical if the driver runs from an interrupt), and",
+		"  cf_clear_state() for the song as written. A change lands now, on the",
+		"  next bar or on the next phrase, from the song's transition rules.",
+		"  hUGEDriver can only mute a channel, so on the Game Boy a state turns a",
+		"  channel off (when every part it plays is off) but low and mid play at",
+		"  full. In src/main.c, B moves to the next state and SELECT goes back.",
 		"",
 	])
 	if gb.sfx_channel >= 0:

@@ -4389,6 +4389,13 @@ famistudio_update:
 ;----------------------------------------------------------------------------------------------------------------------
 .if FAMISTUDIO_CFG_SFX_SUPPORT
 
+    ; Chiptune Forge addition: with FAMISTUDIO_CFG_USER_MIX defined, the game's
+    ; famistudio_user_mix can change the music in famistudio_output_buf before
+    ; the sound effects play over it (used for adaptive states).
+    .ifdef FAMISTUDIO_CFG_USER_MIX
+    jsr famistudio_user_mix
+    .endif
+
     ; Process all sound effect streams
     .if FAMISTUDIO_CFG_SFX_STREAMS > 0
     ldx #FAMISTUDIO_SFX_CH0

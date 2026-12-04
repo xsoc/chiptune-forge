@@ -119,3 +119,33 @@ func test_ay_and_sid_tables_fold_the_drums_into_voice_two() -> void:
 	job.run()
 	for name in ["c64/adaptive.bin", "c64/cf_adaptive_6502.s"]:
 		check(job.files.has(name), "the C64 export has " + name)
+
+
+func test_game_boy_nes_and_master_system_exports() -> void:
+	var song := _song()
+	var gb: GbSong = ExportJob.arrange("gameboy", song)
+	var gb_rt := ConsoleAdaptive.Runtime.new(GbCWriter.adaptive_bytes(gb))
+	check_eq(gb_rt.state_count, 4, "Game Boy: every state")
+	var tension := ConsoleAdaptive.names_of(gb).find("Tension")
+	gb_rt.set_state(tension)
+	for f in gb.row_count / 2 * gb.ticks_per_row:
+		gb_rt.step()
+	for c in 4:
+		check(gb_rt.att[c] == 0 or gb_rt.att[c] == ConsoleAdaptive.OFF, "Game Boy channels are only on or off")
+	var project := GbCWriter.song_project(gb, "song_t", "t", "")
+	check(project.has("src/song_adaptive.h") and project.has("src/cf_adaptive.c"), "the Game Boy project has the table and runtime")
+	var main: String = project["src/main.c"].get_string_from_utf8()
+	check(main.contains("add_TIM(music_tick)") and main.contains("hUGE_mute_channel"), "main.c mutes through hUGEDriver")
+
+	var nes: NesSong = ExportJob.arrange("nes", song)
+	var files := FamiStudioAsmWriter.song_project(nes, "t", "")
+	var main_s: String = files["main.s"].get_string_from_utf8()
+	check(main_s.contains("FAMISTUDIO_CFG_USER_MIX") and main_s.contains("famistudio_user_mix:"), "the NES project hooks the engine")
+	check(files["song_adaptive.s"].get_string_from_utf8().contains("cf_song_states:"), "the NES table")
+	check(FileAccess.get_file_as_string("res://assets/nes/famistudio/famistudio_ca65.s").contains("jsr famistudio_user_mix"), "the engine calls the hook")
+
+	var job := ExportJob.for_target_song("sms", song, {"wav": false})
+	job.run()
+	var names: PackedStringArray = job.files.keys()
+	check(names.has("sms/cf_sms.c") and names.has("sms/cf_adaptive.c"), "the Master System export has the glue")
+	check(job.files["sms/cf_sms.c"].get_string_from_utf8().contains("PSGSetMusicVolumeChannelsAttenuation"), "through PSGlib's attenuation")

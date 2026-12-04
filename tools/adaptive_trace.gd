@@ -28,6 +28,9 @@ static func tables() -> Dictionary:
 		"pce": func(a: Object) -> PackedByteArray: return PceWriter.adaptive_bytes(a),
 		"msx": func(a: Object) -> PackedByteArray: return AyWriter.adaptive_bytes(a),
 		"c64": func(a: Object) -> PackedByteArray: return SidWriter.adaptive_bytes(a),
+		"gameboy": func(a: Object) -> PackedByteArray: return GbCWriter.adaptive_bytes(a),
+		"nes": func(a: Object) -> PackedByteArray: return FamiStudioAsmWriter.adaptive_bytes(a),
+		"sms": func(a: Object) -> PackedByteArray: return PsgWriter.adaptive_bytes(a),
 	}
 
 

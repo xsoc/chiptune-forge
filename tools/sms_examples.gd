@@ -22,7 +22,9 @@ func _initialize() -> void:
 		s.vibes.assign([entry[0]])
 		s.style = entry[1]
 		s.seed_text = entry[2]
-		var sms := SmsArranger.arrange(SongGenerator.generate(s))
+		var song := SongGenerator.generate(s)
+		var sms := SmsArranger.arrange(song)
+		ConsoleAdaptive.attach(sms, song)
 		var name := "song_" + ExportJob.sanitize("%s %s" % [entry[0], entry[1]])
 		var recorded := PsgWriter.record(sms)
 		var psg := PsgWriter.encode(recorded)
@@ -31,6 +33,11 @@ func _initialize() -> void:
 		var blobs := {PsgWriter.symbol(name) + "_psg": psg}
 		_write(out.path_join(name + "_psg.c"), PsgWriter.c_source(blobs, name + "_psg.h", sms.title).to_utf8_buffer())
 		_write(out.path_join(name + "_psg.h"), PsgWriter.c_header(blobs, name.to_upper() + "_PSG_H", sms.title).to_utf8_buffer())
+		var adaptive_dir := out.path_join("adaptive_" + name)
+		DirAccess.make_dir_recursive_absolute(adaptive_dir)
+		_write(adaptive_dir.path_join(name + "_adaptive.h"), PsgWriter.adaptive_header(sms).to_utf8_buffer())
+		_write(adaptive_dir.path_join("cf_sms.c"), PsgWriter.adaptive_c(name).to_utf8_buffer())
+		_write(adaptive_dir.path_join("cf_adaptive.c"), ConsoleAdaptive.runtime_c().to_utf8_buffer())
 		var seq := SmsSequencer.new(sms, 44100)
 		seq.seek_step(0)
 		var frames := seq.render(44100 * 8)

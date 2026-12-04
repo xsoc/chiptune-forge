@@ -18,7 +18,9 @@ func _initialize() -> void:
 		s.vibes.assign([entry[0]])
 		s.style = entry[1]
 		s.seed_text = entry[2]
-		var gb := GbArranger.arrange(SongGenerator.generate(s), entry[3])
+		var song := SongGenerator.generate(s)
+		var gb := GbArranger.arrange(song, entry[3])
+		ConsoleAdaptive.attach(gb, song)
 		var symbol := GbCWriter.song_symbol("%s %s" % [entry[0], entry[1]])
 		_write(out.path_join(symbol), GbCWriter.song_project(gb, symbol, gb.title, "Chiptune Forge CI example"))
 	var catalog := Catalog.get_default()

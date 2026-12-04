@@ -1269,7 +1269,9 @@ static func song_project(nes: NesSong, prefix: String, credit: String) -> Dictio
 	var data := writer._save([nes], nes.title)
 	var files := {}
 	files["%s.s" % name] = ("; %s\n" % credit if credit != "" else "").to_utf8_buffer() + data.to_utf8_buffer()
-	files["main.s"] = _main_s(nes.title, name, data_label(nes.title), "", writer.required_flags()).to_utf8_buffer()
+	files["main.s"] = _main_s(nes.title, name, data_label(nes.title), "", writer.required_flags(), 0, true).to_utf8_buffer()
+	files["song_adaptive.s"] = adaptive_source(nes).to_utf8_buffer()
+	files["cf_adaptive_6502.s"] = ConsoleAdaptive.runtime_6502().to_utf8_buffer()
 	_add_common(files, name)
 	files["README.txt"] = _readme(name, data_label(nes.title), false).to_utf8_buffer()
 	return files
@@ -1301,7 +1303,36 @@ static func _add_common(files: Dictionary, name: String) -> void:
 			files[file] = bytes
 
 
-static func _main_s(title: String, music_file: String, music_label: String, sfx_file: String, flags: PackedStringArray, sfx_count := 0) -> String:
+## The song's adaptive state table. The levels are codes for the mix
+## routine in main.s: 1 low, 2 mid (scaled through a table), 255 off.
+static func adaptive_bytes(nes: NesSong) -> PackedByteArray:
+	return ConsoleAdaptive.bytes(ConsoleAdaptive.build(nes, 4, [1, 2]))
+
+
+## song_adaptive.s: the table under the label cf_song_states, and the
+## state numbers as constants.
+static func adaptive_source(nes: NesSong) -> String:
+	var lines := PackedStringArray(["; %s: adaptive states (cf_set_state numbers)." % nes.title.replace("\n", " ")])
+	var names := ConsoleAdaptive.names_of(nes)
+	for i in names.size():
+		lines.append("CF_STATE_%s = %d" % [ConsoleAdaptive.c_name(str(names[i])), i])
+	lines.append("CF_STATE_COUNT = %d" % names.size())
+	lines.append(ConsoleAdaptive.asm_bytes(adaptive_bytes(nes), "cf_song_states"))
+	return "\n".join(lines)
+
+
+## Volume (0 to 15) at the "low" and "mid" levels, 16 entries each.
+static func adaptive_levels() -> String:
+	var rows := PackedStringArray()
+	for gain in [ChipMusicPlayer.LEVELS["low"], ChipMusicPlayer.LEVELS["mid"]]:
+		var row := PackedStringArray()
+		for v in 16:
+			row.append(str(0 if v == 0 else maxi(roundi(v * float(gain)), 1)))
+		rows.append("    .byte " + ",".join(row))
+	return "\n".join(rows)
+
+
+static func _main_s(title: String, music_file: String, music_label: String, sfx_file: String, flags: PackedStringArray, sfx_count := 0, adaptive := false) -> String:
 	var lines: PackedStringArray = [
 		"; %s: plays %s with FamiStudio's sound engine." % [title, "the sounds one after another" if sfx_file != "" else "the song"],
 		"; Made with Chiptune Forge. Build with cc65 (make), run the .nes in any emulator.",
@@ -1317,6 +1348,18 @@ static func _main_s(title: String, music_file: String, music_label: String, sfx_
 	]
 	if sfx_file != "":
 		lines.append_array(["sfx_timer: .res 1", "sfx_next:  .res 1"])
+	if adaptive:
+		lines.append_array([
+			"cf_zp:     .res 2       ; for the adaptive state code",
+			"pad_now:   .res 1",
+			"pad_last:  .res 1",
+			"demo_state: .res 1",
+			"",
+			".segment \"BSS\"",
+			"cf_mix_tmp: .res 1",
+			"cf_mix_x:  .res 1",
+			"cf_mix_orig: .res 4    ; the music's own volumes this frame",
+		])
 	lines.append_array([
 		"",
 		".segment \"CODE\"",
@@ -1325,8 +1368,14 @@ static func _main_s(title: String, music_file: String, music_label: String, sfx_
 		"FAMISTUDIO_CFG_EXTERNAL     = 1",
 		"FAMISTUDIO_CFG_NTSC_SUPPORT = 1",
 	])
-	if sfx_file != "":
+	if sfx_file != "" or adaptive:
 		lines.append_array(["FAMISTUDIO_CFG_SFX_SUPPORT  = 1", "FAMISTUDIO_CFG_SFX_STREAMS = 1"])
+	if adaptive:
+		lines.append_array([
+			"; Adaptive states: the engine calls famistudio_user_mix (below) each",
+			"; frame before sound effects, which needs FAMISTUDIO_CFG_SFX_SUPPORT.",
+			"FAMISTUDIO_CFG_USER_MIX     = 1",
+		])
 	for flag in flags:
 		lines.append(flag)
 	lines.append_array([
@@ -1334,6 +1383,105 @@ static func _main_s(title: String, music_file: String, music_label: String, sfx_
 		".define FAMISTUDIO_CA65_RAM_SEGMENT  BSS",
 		".define FAMISTUDIO_CA65_CODE_SEGMENT CODE",
 		".include \"famistudio_ca65.s\"",
+	])
+	if adaptive:
+		lines.append_array([
+			"CF_BSS = 1",
+			".include \"cf_adaptive_6502.s\"",
+			".include \"song_adaptive.s\"",
+			"",
+			"; Called by the engine once per frame, before sound effects: moves the",
+			"; states on a frame, then turns the music's channels down or off.",
+			"; Pulse 1, pulse 2 and noise volumes go through cf_levels; the",
+			"; triangle can only be on or off.",
+			"famistudio_user_mix:",
+			"    jsr cf_frame",
+			"    ldx #0",
+			"    ldy #0",
+			"@channel:",
+			"    lda famistudio_output_buf,y",
+			"    sta cf_mix_orig,x",
+			"    lda cf_att,x",
+			"    beq @next",
+			"    cpx #2",
+			"    beq @triangle",
+			"    cmp #$ff",
+			"    bne @scale",
+			"    lda famistudio_output_buf,y",
+			"    and #$f0",
+			"    sta famistudio_output_buf,y",
+			"    jmp @next",
+			"@scale:",
+			"    asl",
+			"    asl",
+			"    asl",
+			"    asl",
+			"    sec",
+			"    sbc #16",
+			"    sta cf_mix_tmp",
+			"    lda famistudio_output_buf,y",
+			"    and #$0f",
+			"    ora cf_mix_tmp",
+			"    stx cf_mix_x",
+			"    tax",
+			"    lda cf_levels,x",
+			"    ldx cf_mix_x",
+			"    sta cf_mix_tmp",
+			"    lda famistudio_output_buf,y",
+			"    and #$f0",
+			"    ora cf_mix_tmp",
+			"    sta famistudio_output_buf,y",
+			"    jmp @next",
+			"@triangle:",
+			"    cmp #$ff",
+			"    bne @next",
+			"    lda #$80",
+			"    sta famistudio_output_buf,y",
+			"@next:",
+			"    iny",
+			"    iny",
+			"    iny",
+			"    inx",
+			"    cpx #4",
+			"    bne @channel",
+			"    rts",
+			"",
+			"; Call after famistudio_update: puts the music's own volumes back in the",
+			"; engine's buffer, so a frame where the engine doesn't rewrite them (its",
+			"; tempo skips one now and then) isn't turned down twice.",
+			"cf_mix_restore:",
+			"    ldx #0",
+			"    ldy #0",
+			"@channel:",
+			"    lda cf_mix_orig,x",
+			"    sta famistudio_output_buf,y",
+			"    iny",
+			"    iny",
+			"    iny",
+			"    inx",
+			"    cpx #4",
+			"    bne @channel",
+			"    rts",
+			"",
+			"cf_levels:",
+			adaptive_levels(),
+			"",
+			"; Reads the first controller into pad_now.",
+			"read_pad:",
+			"    lda #1",
+			"    sta $4016",
+			"    lda #0",
+			"    sta $4016",
+			"    ldx #8",
+			"@bit:",
+			"    lda $4016",
+			"    lsr",
+			"    rol pad_now",
+			"    dex",
+			"    bne @bit",
+			"    rts",
+		])
+	lines.append_array([
 		"",
 		"reset:",
 		"    sei",
@@ -1383,6 +1531,12 @@ static func _main_s(title: String, music_file: String, music_label: String, sfx_
 			"    lda #0             ; first song in the data",
 			"    jsr famistudio_music_play",
 		])
+	if adaptive:
+		lines.append_array([
+			"    lda #<cf_song_states",
+			"    ldx #>cf_song_states",
+			"    jsr cf_init",
+		])
 	lines.append_array([
 		"    lda #$80",
 		"    sta $2000          ; NMI on: the engine runs once per frame",
@@ -1413,8 +1567,37 @@ static func _main_s(title: String, music_file: String, music_label: String, sfx_
 			"    sta sfx_next",
 			"@play:",
 		])
+	if adaptive:
+		lines.append_array([
+			"    ; A: the next state (it lands on the next bar or phrase); B: the",
+			"    ; song as written. In a game: lda #CF_STATE_COMBAT, jsr cf_set_state,",
+			"    ; or lda #intensity, jsr cf_set_intensity.",
+			"    jsr read_pad",
+			"    lda pad_last",
+			"    eor #$ff",
+			"    and pad_now",
+			"    sta pad_last       ; buttons newly pressed",
+			"    bpl @no_a",
+			"    lda demo_state",
+			"    jsr cf_set_state",
+			"    inc demo_state",
+			"    lda demo_state",
+			"    cmp #CF_STATE_COUNT",
+			"    bcc @no_a",
+			"    lda #0",
+			"    sta demo_state",
+			"@no_a:",
+			"    bit pad_last",
+			"    bvc @no_b",
+			"    jsr cf_clear_state",
+			"@no_b:",
+			"    lda pad_now",
+			"    sta pad_last",
+		])
+	lines.append("    jsr famistudio_update")
+	if adaptive:
+		lines.append("    jsr cf_mix_restore")
 	lines.append_array([
-		"    jsr famistudio_update",
 		"    pla",
 		"    tay",
 		"    pla",
@@ -1461,7 +1644,7 @@ LD65 ?= ld65
 {name}.nes: main.o nes.cfg
 	$(LD65) -C nes.cfg -o $@ main.o
 
-main.o: main.s {name}.s famistudio_ca65.s
+main.o: main.s {name}.s famistudio_ca65.s $(wildcard song_adaptive.s cf_adaptive_6502.s)
 	$(CA65) -o $@ main.s
 
 clean:
