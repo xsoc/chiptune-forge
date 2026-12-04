@@ -897,7 +897,8 @@ static func for_pc_song(arranged: Variant, options: Dictionary) -> ExportJob:
 				job.files["pc/%s.wlf" % prefix] = OplWriter.imf_bytes(recorded, opl.title)
 			job.files["pc/%s.dro" % prefix] = OplWriter.dro_bytes(recorded, opl.chip)
 			job.files["pc/%s.vgm" % prefix] = OplWriter.vgm_bytes(recorded, opl.chip, opl.title, "IBM PC, " + card, "Made with Chiptune Forge")
-			job.files["pc/README.txt"] = OplWriter.song_readme(prefix, opl).to_utf8_buffer()
+			job.files["pc/README.txt"] = (OplWriter.song_readme(prefix, opl) + "\n".join(PcAdaptive.readme(opl, prefix + (".wlf" if opl.chip == "opl2" else ".dro"))) + "\n").to_utf8_buffer()
+			_pc_adaptive(job, opl)
 			return true)
 	if bool(options.get("midi", false)):
 		job._tasks.append(func() -> bool:
@@ -941,7 +942,8 @@ static func _for_tandy_song(sms: SmsSong, options: Dictionary) -> ExportJob:
 				"         VGM players, Furnace and DefleMask open it. To play it in a DOS",
 				"         program, write each byte after a 0x50 command to port 0xC0 and wait",
 				"         1/60 s at each 0x62.",
-			]).to_utf8_buffer()
+			] + Array(PcAdaptive.readme(sms, prefix + ".vgm"))).to_utf8_buffer()
+			_pc_adaptive(job, sms)
 			return true)
 	_pc_common(job, sms, song, prefix, options, "pc/       The song as a VGM file. See pc/README.txt.", "the Tandy 1000's SN76496")
 	return job
@@ -992,10 +994,19 @@ static func _for_module_song(mod: ModuleSong, options: Dictionary) -> ExportJob:
 			lines.append("  Channel 10: drums")
 			lines.append("")
 			lines.append("The file starts with SysEx (%s), then a beat of silence while the module takes it." % ("display, reverb, partial reserve and MIDI channels" if mod.card == "mt32" else "GM System On and GS reset"))
+			lines.append_array(PcAdaptive.readme(mod, prefix + ".mid"))
 			job.files["pc/README.txt"] = "\n".join(lines).to_utf8_buffer()
+			_pc_adaptive(job, mod)
 			return true)
 	_pc_common(job, mod, mod.source, prefix, options, "pc/       The song as a MIDI file set up for the %s. See pc/README.txt." % name, "the " + name)
 	return job
+
+
+## The adaptive state files for the FM, Tandy and MIDI exports.
+static func _pc_adaptive(job: ExportJob, arranged: Object) -> void:
+	job.files["pc/song_adaptive.h"] = PcAdaptive.header(arranged).to_utf8_buffer()
+	job.files["pc/cf_adaptive.c"] = ConsoleAdaptive.runtime_c().to_utf8_buffer()
+	job.files["pc/cf_dos.c"] = PcAdaptive.runtime().to_utf8_buffer()
 
 
 ## WAV, MIDI and the top README for the Tandy, GUS and module exports.
