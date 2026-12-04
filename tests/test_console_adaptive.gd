@@ -229,6 +229,20 @@ func _without_jumps(rows: Array) -> Array:
 		copy[SnesSong.SFX_CHANNEL] = null
 		out.append(copy)
 	return out
+
+
+func test_snes_blocks_fit_audio_ram() -> void:
+	var song := _song()
+	var snes: SnesSong = ExportJob.arrange("snes", song)
+	var lay := ItWriter.states_layout(snes)
+	check(int(lay["states"]) > 0, "some states fit")
+	check((lay["patterns"] as Array).size() <= ItWriter.MAX_PATTERNS, "within SNESMod's patterns")
+	check(ItStates.pattern_bytes(lay) <= int(int(snes.ram_use()["free"]) * 0.8), "within the audio RAM left")
+	check(ItStates.pattern_bytes(lay) + int(snes.ram_use()["bytes"]) <= ItWriter.BANK_BYTES - 1024, "in one ROM bank with the samples")
+	var job := ExportJob.for_snes_song(snes, {"wav": false, "prefix": "s"})
+	job.run()
+	check(job.files.has("snes/states/song_states.h") and job.files.has("snes/states/cf_module.c"), "the state calls")
+	check(job.files["snes/main.c"].get_string_from_utf8().contains("spcPlay(order)"), "the example moves between blocks")
 func test_mega_drive_state_copies() -> void:
 	var song := _song()
 	var md: MdSong = ExportJob.arrange("genesis", song)

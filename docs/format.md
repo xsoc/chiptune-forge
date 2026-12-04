@@ -506,9 +506,14 @@ How each player turns a channel down:
   when the state changes, then starts the new copy, which loops. A song
   that doesn't loop gets whole copies, which start when it ends.
 
-The SNES (SNESMod) export has no states yet: the driver runs the whole
-module itself and offers no per-channel volume, so it plays one fixed
-arrangement.
+- **SNES**: the SNESMod module holds a block of orders per state, as on
+  the GBA, with as many states as fit in SNESMod's 64 patterns, in 80%
+  of the audio RAM the samples and echo leave, and in one 32 KB ROM bank
+  with the samples (the README says which). The
+  example's `main.c` includes `states/song_states.h` and
+  `states/cf_module.c` (kept out of the project folder, which PVSnesLib
+  builds file by file) and calls `spcPlay(cf_order(order))` when
+  `spcGetMusicPosition()` shows a new order.
 
 CI runs the C runtime against the GDScript one frame by frame
 (`tools/adaptive_check.c`), and runs the Z80 and 6502 players in their
