@@ -47,8 +47,11 @@ func _initialize() -> void:
 				_write(res.path_join(copy + ".vgm"), data)
 				res_lines.append(MdVgmWriter.res_line(PsgWriter.symbol(copy), copy + ".vgm"))
 				state_symbols.append(PsgWriter.symbol(copy))
-			_write(src.path_join("song_states.h"), MdVgmWriter.states_header(md).to_utf8_buffer())
-			_write(src.path_join("cf_module.c"), ItStates.runtime().to_utf8_buffer())
+			# In inc/: SGDK compiles every .c file in src/ on its own.
+			var inc := out.path_join("project/inc")
+			DirAccess.make_dir_recursive_absolute(inc)
+			_write(inc.path_join("song_states.h"), MdVgmWriter.states_header(md).to_utf8_buffer())
+			_write(inc.path_join("cf_module.c"), ItStates.runtime().to_utf8_buffer())
 			var seq := MdSequencer.new(md, 44100)
 			seq.seek_step(0)
 			var frames := seq.render(44100 * 12)

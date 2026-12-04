@@ -126,7 +126,8 @@ static func states_readme(base: String, song: MdSong) -> String:
 	for i in suffixes.size():
 		lines.append("  %s_%s.vgm%s" % [base, suffixes[i], "" if i == 0 else "  CF_STATE_%s" % suffixes[i].to_upper()])
 	lines.append_array([
-		"Add them to resources.res and put song_states.h and cf_module.c in src/.",
+		"Add them to resources.res and put song_states.h and cf_module.c in inc/",
+		"(not src/: main.c includes cf_module.c, and SGDK builds each file in src/).",
 		"Call cf_set_state(n), cf_set_intensity(0 to 255) or cf_clear_state() at",
 		"any time; main.c's cf_md_frame(), once a frame, lets the song play to its",
 		"loop end (XGM_setLoopNumber(0)), then starts the state's copy, which",
