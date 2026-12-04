@@ -636,7 +636,7 @@ jobs:
         run: |
           set -e
           cd pc_examples
-          openmpt123 --render --force --no-float --samplerate 44100 gus.it > /dev/null
+          openmpt123 --render --force --no-float --samplerate 44100 --subsong 0 gus.it > /dev/null
           python3 ../tools/md_sound_check.py gus_preview.wav gus.it.wav --min-corr 0.85
       - name: Play the MIDI module files with FluidSynth
         run: |
@@ -698,8 +698,20 @@ jobs:
           cd gba_examples
           # libopenmpt playing the module should rise and fall with the
           # app's own preview.
-          openmpt123 --render --force --no-float --samplerate 44100 song_happy_platformer.it > /dev/null
+          # Subsong 0 is block 0, the song as arranged; libopenmpt sees each
+          # state's block of orders as a subsong of its own.
+          openmpt123 --render --force --no-float --samplerate 44100 --subsong 0 song_happy_platformer.it > /dev/null
           python3 ../tools/md_sound_check.py song_happy_platformer_preview.wav song_happy_platformer.it.wav --min-corr 0.6
+          subsongs=$(openmpt123 --info song_happy_platformer.it 2>&1 | sed -n 's/^Subsongs\.*: *//p')
+          states=$(sed -n 's/^#define CF_STATE_COUNT //p' project/song_states.h)
+          [ "$subsongs" = "$((states + 1))" ] || { echo "expected $((states + 1)) blocks, libopenmpt found $subsongs"; exit 1; }
+          for n in $(seq 1 "$states"); do
+            mv song_happy_platformer.it.wav block0.wav
+            openmpt123 --render --force --no-float --samplerate 44100 --subsong $n song_happy_platformer.it > /dev/null
+            python3 ../tools/md_sound_check.py song_happy_platformer_preview.wav song_happy_platformer.it.wav --min-corr 0
+            mv song_happy_platformer.it.wav "state$n.wav"
+            mv block0.wav song_happy_platformer.it.wav
+          done
           # Maxmod playing it on the console (mGBA core).
           python3 ../tools/md_rom_audio.py project/*.gba rom.wav 16
           python3 ../tools/md_sound_check.py song_happy_platformer_preview.wav rom.wav --align

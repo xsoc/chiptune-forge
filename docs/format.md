@@ -486,9 +486,21 @@ How each player turns a channel down:
   scales controller 7 by the attenuation in decibels (low 9, mid 4); a
   frame there is one step of the song.
 
-The GBA (Maxmod), SNES (SNESMod), Mega Drive (XGM) and Gravis Ultrasound
-exports have no table yet: those drivers run the whole module themselves
-and offer no per-channel volume, so they play one fixed arrangement.
+- **GBA and Gravis Ultrasound**: Maxmod and the DOS module players run the
+  whole Impulse Tracker module and give a game no per-channel volume, so
+  the module holds the song once as arranged and once per state, in blocks
+  of orders of the same length (`scripts/targets/snes/it_states.gd`). In a
+  state's block each channel's note volumes are scaled to its level (35%
+  low, 65% mid, 0 off) and set again where a bar changes them mid-note.
+  Every block breaks its patterns at the same rows and loops to its own
+  loop order. `cf_module.c` with `song_states.h` takes the same calls and
+  `cf_order(order)` says where to go as each order starts; the GBA example
+  calls `mmPosition` with it. Changes land at the next pattern. libopenmpt
+  sees each block as a subsong.
+
+The SNES (SNESMod) and Mega Drive (XGM) exports have no states yet: those
+drivers run the whole module themselves and offer no per-channel volume,
+so they play one fixed arrangement.
 
 CI runs the C runtime against the GDScript one frame by frame
 (`tools/adaptive_check.c`), and runs the Z80 and 6502 players in their

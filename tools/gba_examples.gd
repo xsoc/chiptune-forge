@@ -26,9 +26,12 @@ func _initialize() -> void:
 		s.style = entry[1]
 		s.seed_text = entry[2]
 		var started := Time.get_ticks_msec()
-		var gba := GbaArranger.arrange(SongGenerator.generate(s))
+		var song := SongGenerator.generate(s)
+		var gba := GbaArranger.arrange(song)
+		ConsoleAdaptive.attach(gba, song)
 		var name := "song_" + ExportJob.sanitize("%s %s" % [entry[0], entry[1]])
-		var it := GbaWriter.module_bytes(gba)
+		# With a block of orders per state; block 0 plays as arranged.
+		var it := GbaWriter.module_bytes(gba, GbaWriter.states_layout(gba))
 		_write(out.path_join(name + ".it"), it)
 		print("%s: arranged and written in %d ms, %d bytes" % [name, Time.get_ticks_msec() - started, it.size()])
 		if first == null:
@@ -45,14 +48,17 @@ func _initialize() -> void:
 	for dir in ["project", "sfx"]:
 		var path := out.path_join(dir)
 		DirAccess.make_dir_recursive_absolute(path.path_join("audio"))
-		_write(path.path_join("audio/%s.it" % first_name), GbaWriter.module_bytes(first))
+		var states := GbaWriter.states_layout(first)
+		_write(path.path_join("audio/%s.it" % first_name), GbaWriter.module_bytes(first, states))
+		_write(path.path_join("song_states.h"), ItStates.header(first, states).to_utf8_buffer())
+		_write(path.path_join("cf_module.c"), ItStates.runtime().to_utf8_buffer())
 		var symbols := PackedStringArray()
 		if dir == "sfx":
 			for sfx: GbaSfx in sounds:
 				_write(path.path_join("audio/%s.wav" % sfx.name), sfx.wav_bytes())
 				symbols.append(GbaSfx.symbol(sfx.name))
 		_write(path.path_join("Makefile"), GbaWriter.makefile(first_name).to_utf8_buffer())
-		_write(path.path_join("main.c"), GbaWriter.main_c("Chiptune Forge CI", ItWriter.module_id(first_name + ".it"), symbols).to_utf8_buffer())
+		_write(path.path_join("main.c"), GbaWriter.main_c("Chiptune Forge CI", ItWriter.module_id(first_name + ".it"), symbols, true).to_utf8_buffer())
 	print("Wrote the Game Boy Advance example projects to ", out)
 	quit()
 
