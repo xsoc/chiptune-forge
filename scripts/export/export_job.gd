@@ -577,7 +577,7 @@ static func for_snes_song(snes: SnesSong, options: Dictionary) -> ExportJob:
 			job.files["snes/main.c"] = ItWriter.main_c(prefix, snes.title, true).to_utf8_buffer()
 			job.files["snes/states/song_states.h"] = ItStates.header(snes, states).to_utf8_buffer()
 			job.files["snes/states/cf_module.c"] = ItStates.runtime().to_utf8_buffer()
-			job.files["snes/README.txt"] = (ItWriter.readme(prefix, snes) + "\n".join(ItStates.readme(snes, states, "res/%s.it" % prefix, "call spcPlay(cf_order(order)) (spcGetMusicPosition() gives the order playing)")) + "\n").to_utf8_buffer()
+			job.files["snes/README.txt"] = (ItWriter.readme(prefix, snes) + "\n".join(ItStates.readme(snes, states, "res/%s.it" % prefix, "call spcPlay(cf_order(order)) (spcGetMusicPosition() gives the order playing)")) + ItWriter.states_ram_note(snes, states) + "\n").to_utf8_buffer()
 			return true)
 	if bool(options.get("midi", false)):
 		job._tasks.append(func() -> bool:

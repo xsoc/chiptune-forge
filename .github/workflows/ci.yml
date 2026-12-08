@@ -389,6 +389,12 @@ jobs:
             make -C "$dir"
             ls -l "$dir"/*.sfc
           done
+          # The song with its state blocks is bigger than one 32 KB ROM bank:
+          # smconv splits it, and main.c must start SNESMod at SOUNDBANK__0.
+          head -4 snes_examples/project/res/soundbank.asm
+          cat snes_examples/project/res/soundbank_start.h
+          grep -q '^SOUNDBANK__1:' snes_examples/project/res/soundbank.asm || { echo "the soundbank fits one bank: this no longer tests bank switching"; exit 1; }
+          grep -q 'SOUNDBANK__0' snes_examples/project/res/soundbank_start.h
       - name: Check smconv's BRR, and play the song in a tracker and the ROM in an emulator
         run: |
           set -e

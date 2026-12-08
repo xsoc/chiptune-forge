@@ -355,30 +355,63 @@ static func makefile(prefix: String) -> String:
 		".PHONY: all",
 		"",
 		"SMCONVFLAGS := -s -o $(SOUNDBANK) -V -b 5",
-		"musics: $(SOUNDBANK).obj",
+		"musics: $(SOUNDBANK).obj $(SOUNDBANK)_start.h",
+		"",
+		"# smconv labels a soundbank that fits one 32 KB ROM bank SOUNDBANK__, and",
+		"# splits a bigger one across banks 5, 6 and 7 as SOUNDBANK__0, __1...",
+		"# This header names whichever one starts it, for main.c.",
+		"$(SOUNDBANK)_start.h: $(SOUNDBANK).asm",
+		"\tif grep -q '^SOUNDBANK__0:' $<; then echo '#define SOUNDBANK_START SOUNDBANK__0' > $@; \\",
+		"\telse echo '#define SOUNDBANK_START SOUNDBANK__' > $@; fi",
 		"",
 		"all: musics $(ROMNAME).sfc",
 		"",
 		"clean: cleanBuildRes cleanRom cleanGfx cleanAudio",
+		"\t@rm -f $(SOUNDBANK)_start.h",
 		"",
 	])
 
 
-## A minimal PVSnesLib program that plays the song in a loop.
-## ROM bank size: smconv splits a soundbank bigger than this into banks
-## (SOUNDBANK__0, __1...), which main.c doesn't set up.
+## ROM bank size. smconv splits a bigger soundbank across banks from 5
+## (SOUNDBANK__0, __1...), and SNESMod follows it from bank to bank; the
+## Makefile's soundbank_start.h names the label main.c gives spcSetBank.
 const BANK_BYTES := 32768
+
+## ROM banks PVSnesLib's default LoROM header leaves for the soundbank
+## (5, 6 and 7 of 8). Audio RAM ([constant SnesSong.RAM_LIMIT]) is smaller,
+## so a module that fits audio RAM always fits these.
+const SOUNDBANK_BANKS := 3
 
 
 ## The module's layout with a block of orders per state ([ItStates]),
-## with as many states as fit in SNESMod's 64 patterns, in 80% of the audio
-## RAM the samples and echo leave, and with the samples in one ROM bank
-## (less 1 KB for the soundbank's headers).
+## with as many states as fit in SNESMod's 64 patterns and in 80% of the
+## audio RAM the samples and echo leave. The soundbank may take more than
+## one ROM bank.
 static func states_layout(snes: SnesSong) -> Dictionary:
 	var ram := snes.ram_use()
-	var budget := mini(int(int(ram["free"]) * 0.8), BANK_BYTES - 1024 - int(ram["bytes"]))
-	return ItStates.layout(snes, MAX_PATTERNS, budget)
+	return ItStates.layout(snes, MAX_PATTERNS, int(int(ram["free"]) * 0.8))
 
+
+## A README note on the audio RAM the state blocks take, which sound
+## effects (spcAllocateSoundRegion) need too.
+static func states_ram_note(snes: SnesSong, lay: Dictionary) -> String:
+	if lay.is_empty() or int(lay["states"]) == 0:
+		return ""
+	var ram := snes.ram_use()
+	var base := ItStates.pattern_bytes(pattern_layout(snes))
+	var extra := ItStates.pattern_bytes(lay) - base
+	return "\n".join([
+		"",
+		"The state blocks take about %.1f KB more audio RAM than the song as" % (extra / 1024.0),
+		"arranged (%.1f KB of the %.1f KB left after samples and echo). Sound" % [ItStates.pattern_bytes(lay) / 1024.0, int(ram["free"]) / 1024.0],
+		"effects' spcAllocateSoundRegion() takes from the same RAM: if your",
+		"sounds don't fit beside the blocks, play the module as arranged (export",
+		"it from a song without states, or keep to orders 0 to %d and remove the" % (int(lay["block_orders"]) - 1),
+		"other blocks' patterns in a tracker).",
+	])
+
+
+## A minimal PVSnesLib program that plays the song in a loop.
 
 ## With [param adaptive], it includes states/song_states.h and
 ## states/cf_module.c and moves to the current state's block of orders as
@@ -391,6 +424,8 @@ static func main_c(prefix: String, title: String, adaptive := false) -> String:
 		"#include <snes.h>",
 		"",
 		"#include \"res/soundbank.h\"",
+		"// SOUNDBANK_START: the soundbank's first ROM bank (the Makefile writes it).",
+		"#include \"res/soundbank_start.h\"",
 		"",
 	]
 	if adaptive:
@@ -401,7 +436,7 @@ static func main_c(prefix: String, title: String, adaptive := false) -> String:
 			"",
 		])
 	lines.append_array([
-		"extern char SOUNDBANK__;",
+		"extern char SOUNDBANK_START;",
 		"",
 		"int main(void)",
 		"{",
@@ -416,7 +451,7 @@ static func main_c(prefix: String, title: String, adaptive := false) -> String:
 		])
 	lines.append_array([
 		"    spcBoot();",
-		"    spcSetBank(&SOUNDBANK__);",
+		"    spcSetBank(&SOUNDBANK_START);",
 		"    spcLoad(%s);" % id,
 		"",
 		"    setMode(BG_MODE1, 0);",
@@ -482,6 +517,12 @@ static func readme(prefix: String, snes: SnesSong) -> String:
 		"  spcPlay(0);",
 		"",
 		"and call spcProcess() once a frame.",
+		"",
+		"A soundbank bigger than one 32 KB ROM bank is split across banks 5, 6",
+		"and 7 and labelled SOUNDBANK__0, SOUNDBANK__1...: then pass",
+		"&SOUNDBANK__0 to spcSetBank, and SNESMod reads on into the next banks.",
+		"The example's Makefile writes res/soundbank_start.h, which names the",
+		"right label as SOUNDBANK_START, so main.c builds either way.",
 		"",
 		"You can also open the module in a tracker such as OpenMPT or Schism Tracker",
 		"to edit it. Trackers play it about 2%% faster than SNESMod, whose timer",
