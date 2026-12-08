@@ -22,6 +22,7 @@ func _initialize() -> void:
 	var project := out.path_join("project")
 	DirAccess.make_dir_recursive_absolute(project.path_join("res"))
 	var first := ""
+	var first_snes: SnesSong = null
 	var samples := {}
 	for entry in SONGS:
 		var s := SongSettings.new()
@@ -42,6 +43,7 @@ func _initialize() -> void:
 		print("%s: arranged and written in %d ms, %d bytes" % [name, Time.get_ticks_msec() - started, it.size()])
 		if first == "":
 			first = name
+			first_snes = snes
 			_write(project.path_join("res/%s.it" % name), it)
 			_write(project.path_join("Makefile"), ItWriter.makefile(name).to_utf8_buffer())
 			_write(project.path_join("main.c"), ItWriter.main_c(name, "Chiptune Forge CI", true).to_utf8_buffer())
@@ -75,7 +77,9 @@ func _initialize() -> void:
 			sounds.append(sfx)
 			_write(sfx_dir.path_join(sfx.name + ".brr"), sfx.brr_bytes())
 	_write(sfx_dir.path_join("data.asm"), SnesSfx.data_asm(sounds).to_utf8_buffer())
-	_write(sfx_dir.path_join("res/%s.it" % first), FileAccess.get_file_as_bytes(project.path_join("res/%s.it" % first)))
+	# The song as arranged, without the state blocks: these sounds' region
+	# takes audio RAM that the blocks would use (see the README).
+	_write(sfx_dir.path_join("res/%s.it" % first), ItWriter.module_bytes(first_snes, false))
 	_write(sfx_dir.path_join("Makefile"), ItWriter.makefile(first).to_utf8_buffer())
 	var readme := SnesSfx.readme("CI", sounds)
 	var setup: PackedStringArray = []
@@ -88,7 +92,7 @@ func _initialize() -> void:
 	# SNESMod resets the module when the sound region changes, so the setup
 	# goes before spcLoad, as the README says.
 	var main := ItWriter.main_c(first, "Chiptune Forge CI sound effects")
-	main = main.replace("extern char SOUNDBANK__;", "extern char SOUNDBANK__;\n" + "\n".join(decls))
+	main = main.replace("extern char SOUNDBANK_START;", "extern char SOUNDBANK_START;\n" + "\n".join(decls))
 	main = main.replace("    spcLoad(", "\n".join(setup) + "\n    spcLoad(")
 	main = main.replace("    spcPlay(0);", "    spcPlay(0);\n    spcPlaySound(0);")
 	_write(sfx_dir.path_join("main.c"), main.to_utf8_buffer())
