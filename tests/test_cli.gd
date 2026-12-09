@@ -101,6 +101,12 @@ func test_export_project_to_another_target() -> void:
 	check_eq(project.get("card"), "sbpro", "the project keeps the card")
 	check_eq(_code(_run(["export", out.path_join("level.cforge"), "--target", "pc", "--card", "gus-max", "--out", out.path_join("pc2")])), 1, "an unknown card is a bad argument")
 
+	cli = _run(["export", out.path_join("level.cforge"), "--target", "snes", "--sfx-ram", "12", "--format", "console,project", "--out", out.path_join("snes")])
+	check_eq(_code(cli), 0, "exported for the SNES")
+	project = JSON.parse_string(FileAccess.get_file_as_string(out.path_join("snes/level.cforge")))
+	check_eq(int(project.get("snes", {}).get("sfx_ram_kb", -1)), 12, "the project keeps the audio RAM for sound effects")
+	check_eq(_code(_run(["export", out.path_join("level.cforge"), "--target", "snes", "--sfx-ram", "5", "--out", out.path_join("snes2")])), 1, "a size that isn't a choice is a bad argument")
+
 
 func test_sfx_with_variants() -> void:
 	var out := _out_dir("sfx")

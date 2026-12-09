@@ -22,6 +22,10 @@ func _ready() -> void:
 		%SfxFree.disabled = channel < 0
 		AppState.set_gameboy_option("sfx_channel", channel))
 	%SfxFree.toggled.connect(func(on: bool) -> void: AppState.set_gameboy_option("sfx_free", on))
+	for kb in SnesSong.SFX_RESERVE_CHOICES_KB:
+		%SnesSfxRam.add_item("%d KB" % kb, kb)
+	%SnesSfxRam.item_selected.connect(func(index: int) -> void:
+		AppState.set_snes_sfx_ram_kb(%SnesSfxRam.get_item_id(index)))
 	visibility_changed.connect(func() -> void:
 		if visible:
 			refresh())
@@ -91,6 +95,8 @@ func refresh() -> void:
 	_card.select(maxi(PcCards.CARDS.find(AppState.pc_card), 0))
 	%Plugin.visible = not console
 	%GbOptions.visible = gameboy and music
+	%SnesOptions.visible = snes and music
+	%SnesSfxRam.select(maxi(%SnesSfxRam.get_item_index(AppState.snes_sfx_ram_kb), 0))
 	for button in %Targets.get_children():
 		if button is Button:
 			button.set_pressed_no_signal(button.get_meta("target", "") == AppState.target)
@@ -222,7 +228,7 @@ func _on_export() -> void:
 	if AppState.mode == "music":
 		if AppState.song == null:
 			return
-		options["project"] = ProjectFile.for_song(AppState.song, AppState.settings, AppState.target, AppState.gameboy_options.merged({"card": AppState.pc_card}) if AppState.target == "pc" else AppState.gameboy_options)
+		options["project"] = ProjectFile.for_song(AppState.song, AppState.settings, AppState.target, AppState.target_options())
 		_job = ExportJob.for_target_song(AppState.target, AppState.song, options, AppState.get_arranged_song())
 	else:
 		options["project"] = ProjectFile.for_kit(prefix, _sounds(), AppState.target, AppState.pc_card)

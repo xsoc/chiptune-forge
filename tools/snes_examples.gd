@@ -51,6 +51,8 @@ func _initialize() -> void:
 			_write(project.path_join("states/song_states.h"), ItStates.header(snes, states).to_utf8_buffer())
 			_write(project.path_join("states/cf_module.c"), ItStates.runtime().to_utf8_buffer())
 			print("  %d of %d states fit, %d orders" % [int(states["states"]), ConsoleAdaptive.names_of(snes).size(), (states["orders"] as Array).size()])
+			# CI checks that smconv leaves at least this much audio RAM free.
+			_write(out.path_join("sfx_ram_bytes.txt"), str(snes.sfx_reserve).to_utf8_buffer())
 			started = Time.get_ticks_msec()
 			var seq := SnesSequencer.new(snes, 44100)
 			seq.seek_step(0)

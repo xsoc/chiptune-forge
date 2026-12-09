@@ -233,6 +233,9 @@ func _target(flags: Dictionary, fallback := "modern") -> String:
 	if flags.has("card") and not PcCards.is_card(str(flags["card"]).to_lower()):
 		_error = "unknown sound card \"%s\". Cards: %s" % [flags["card"], ", ".join(PcCards.CARDS)]
 		return ""
+	if flags.has("sfx-ram") and not (str(flags["sfx-ram"]).is_valid_int() and SnesSong.SFX_RESERVE_CHOICES_KB.has(int(flags["sfx-ram"]))):
+		_error = "--sfx-ram takes KB: %s" % ", ".join(Array(SnesSong.SFX_RESERVE_CHOICES_KB).map(func(kb: int) -> String: return str(kb)))
+		return ""
 	var chip: ChipProfile = catalog.chips.get(target)
 	if chip and not chip.available:
 		_error = "the %s target is not available yet" % chip.display_name
@@ -413,6 +416,13 @@ func _apply_song_flags(s: SongSettings, flags: Dictionary) -> String:
 	return ""
 
 
+## [param options] with --sfx-ram's KB as sfx_ram_kb, for the SNES.
+func _with_sfx_ram(target: String, options: Dictionary, flags: Dictionary) -> Dictionary:
+	if target != "snes" or not flags.has("sfx-ram"):
+		return options
+	return options.merged({"sfx_ram_kb": int(flags["sfx-ram"])}, true)
+
+
 func _export_song(song: ChipSong, settings: SongSettings, target: String, formats: PackedStringArray, flags: Dictionary, gameboy: Dictionary) -> int:
 	var prefix := str(flags.get("name", song.get_title()))
 	var options := _options(formats, prefix, flags)
@@ -420,6 +430,7 @@ func _export_song(song: ChipSong, settings: SongSettings, target: String, format
 		var card := str(flags.get("card", gameboy.get("card", PcCards.DEFAULT))).to_lower()
 		gameboy = {"card": card}
 		options["card"] = card
+	gameboy = _with_sfx_ram(target, gameboy, flags)
 	if formats.has("project"):
 		options["project"] = ProjectFile.for_song(song, settings, target, gameboy)
 	options["gameboy"] = gameboy
@@ -613,6 +624,7 @@ func _validate(flags: Dictionary, positional: PackedStringArray) -> int:
 		var gameboy: Dictionary = project.get("gameboy", {})
 		if flags.has("card"):
 			gameboy = gameboy.merged({"card": str(flags["card"]).to_lower()}, true)
+		gameboy = _with_sfx_ram(target, gameboy, flags)
 		report = TargetReport.lines(target, true, song, ExportJob.arrange(target, song, gameboy), {}, str(gameboy.get("card", PcCards.DEFAULT)))
 		_report["title"] = song.get_title()
 	else:
@@ -757,6 +769,7 @@ func _usage() -> String:
 		"  --swing 0-100|auto, --humanise 0-100, --volume Layer:percent and --instrument Layer:sound (repeatable),",
 		"  --settings file.json (flags override it).",
 		"For --target pc: --card tandy|adlib|sb|sbpro|sb16|mt32|gm|gus picks the sound card (default adlib).",
+		"For --target snes: --sfx-ram KB (%s; default %d) is the audio RAM the music keeps free for sound effects." % [", ".join(Array(SnesSong.SFX_RESERVE_CHOICES_KB).map(func(kb: int) -> String: return str(kb))), SnesSong.DEFAULT_SFX_RESERVE_KB],
 		"Output: --format json,plugin,wav,stems,midi,console,project (default: json,plugin,wav,console,project),",
 		"  --out folder, --name prefix, --loops n, --rate 44100|48000 (WAV sample rate).",
 		"Everywhere: --json for a machine-readable report (--report file.json writes it to a file), --strict to fail when the music does not fit a",

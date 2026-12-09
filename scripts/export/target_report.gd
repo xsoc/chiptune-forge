@@ -220,6 +220,7 @@ static func _snes(music: bool, arranged: Variant, sounds: Dictionary) -> Array[S
 			lines.append("[color=#52d1c0]Fits[/color] after arranging for 7 voices: %d patterns, and %.1f KB of audio RAM left for them." % [patterns, int(ram["free"]) / 1024.0])
 		else:
 			lines.append("[color=#f0a050]Tight on SNESMod's limits[/color] (%d of 64 patterns). Shorten the song if smconv says it is too big." % patterns)
+		lines.append_array(_snes_states(snes))
 		for line in snes.report:
 			lines.append("•  " + line)
 		return lines
@@ -233,6 +234,30 @@ static func _snes(music: bool, arranged: Variant, sounds: Dictionary) -> Array[S
 		total += bytes
 		lines.append("•  %s: %.2f s, %.1f KB" % [id, snes_sfx.seconds(), bytes / 1024.0])
 	lines.append("%.1f KB of audio RAM in all, on top of the music." % (total / 1024.0))
+	return lines
+
+
+## How many of the song's states fit with the audio RAM kept for sound
+## effects, and the most that can be kept with all of them.
+static func _snes_states(snes: SnesSong) -> Array[String]:
+	var lines: Array[String] = []
+	var total := ConsoleAdaptive.names_of(snes).size()
+	if total == 0:
+		return lines
+	var kept := snes.sfx_reserve / 1024
+	var lay := ItWriter.states_layout(snes)
+	var count := int(lay.get("states", 0))
+	if count >= total:
+		lines.append("All %d states fit, with %d KB of audio RAM kept for sound effects." % [total, kept])
+		return lines
+	var full := ItStates.layout(snes, ItWriter.MAX_PATTERNS, -1)
+	var most := -1
+	if int(full.get("states", 0)) >= total:
+		for kb in SnesSong.SFX_RESERVE_CHOICES_KB:
+			if int(snes.ram_use()["free"]) - kb * 1024 >= ItStates.pattern_bytes(full):
+				most = kb
+	var hint := " Keep %d KB or less to fit them all." % most if most >= 0 else " The rest don't fit SNESMod's patterns or audio RAM."
+	lines.append("[color=#f0a050]%d of %d states fit[/color] with %d KB of audio RAM kept for sound effects.%s" % [count, total, kept, hint])
 	return lines
 
 

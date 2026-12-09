@@ -52,6 +52,9 @@ var pans := PackedInt32Array([32, 32, 32, 32, 32, 32, 32, 32])
 ## Echo settings, as SNESMod's song message commands take them: {edl
 ## (0 to 15, 16 ms each), efb, evol (-128 to 127), fir (8 taps), eon
 ## (bit mask of channels)}.
+## Audio RAM, in bytes, the module leaves free for sound effects
+## (spcAllocateSoundRegion): the adaptive state blocks fit in what is left.
+var sfx_reserve := DEFAULT_SFX_RESERVE_KB * 1024
 var echo := {"edl": 0, "efb": 0, "evol": 0, "fir": [127, 0, 0, 0, 0, 0, 0, 0], "eon": 0}
 
 var _rows: Array = []
@@ -215,6 +218,11 @@ func ram_use() -> Dictionary:
 
 ## Audio RAM SNESMod leaves for a module's samples, patterns and echo.
 const RAM_LIMIT := 58000
+
+## Choices for [member sfx_reserve], in KB (the export screen and the
+## command line's --sfx-ram), and the default.
+const SFX_RESERVE_CHOICES_KB: PackedInt32Array = [0, 2, 4, 6, 8, 12, 16, 24]
+const DEFAULT_SFX_RESERVE_KB := 4
 
 ## SNESMod's frequency table (LUT_FTAB in sm_spc.asm): pitch register
 ## values for one octave in 768 steps, four hex digits each.
