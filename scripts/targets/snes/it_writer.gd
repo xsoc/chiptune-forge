@@ -384,12 +384,19 @@ const SOUNDBANK_BANKS := 3
 
 
 ## The module's layout with a block of orders per state ([ItStates]),
-## with as many states as fit in SNESMod's 64 patterns and in 80% of the
-## audio RAM the samples and echo leave. The soundbank may take more than
-## one ROM bank.
+## with as many states as fit in SNESMod's 64 patterns and in the audio
+## RAM the samples and echo leave, less [member SnesSong.sfx_reserve] for
+## sound effects. Patterns are counted as Impulse Tracker packs them, which
+## is more than smconv's packing (CI checks smconv's own count). The
+## soundbank may take more than one ROM bank.
 static func states_layout(snes: SnesSong) -> Dictionary:
-	var ram := snes.ram_use()
-	return ItStates.layout(snes, MAX_PATTERNS, int(int(ram["free"]) * 0.8))
+	return ItStates.layout(snes, MAX_PATTERNS, states_budget(snes))
+
+
+## Bytes of pattern data the module may take with [member SnesSong.sfx_reserve]
+## kept free (never less than the song as arranged needs).
+static func states_budget(snes: SnesSong) -> int:
+	return maxi(int(snes.ram_use()["free"]) - snes.sfx_reserve, 0)
 
 
 ## A README note on the audio RAM the state blocks take, which sound
@@ -403,11 +410,11 @@ static func states_ram_note(snes: SnesSong, lay: Dictionary) -> String:
 	return "\n".join([
 		"",
 		"The state blocks take about %.1f KB more audio RAM than the song as" % (extra / 1024.0),
-		"arranged (%.1f KB of the %.1f KB left after samples and echo). Sound" % [ItStates.pattern_bytes(lay) / 1024.0, int(ram["free"]) / 1024.0],
-		"effects' spcAllocateSoundRegion() takes from the same RAM: if your",
-		"sounds don't fit beside the blocks, play the module as arranged (export",
-		"it from a song without states, or keep to orders 0 to %d and remove the" % (int(lay["block_orders"]) - 1),
-		"other blocks' patterns in a tracker).",
+		"arranged (%.1f KB of the %.1f KB left after samples and echo). The" % [ItStates.pattern_bytes(lay) / 1024.0, int(ram["free"]) / 1024.0],
+		"export kept at least %d KB free for sound effects' spcAllocateSoundRegion()" % (snes.sfx_reserve / 1024),
+		"(smconv prints the exact bytes free when it builds the soundbank). For",
+		"more, export again with more audio RAM kept for sound effects: fewer",
+		"states fit.",
 	])
 
 

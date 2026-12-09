@@ -106,6 +106,26 @@ layout_mode = 2
 disabled = true
 text = "Keep that channel free of music"
 
+[node name="SnesOptions" type="VBoxContainer" parent="Scroll/Margin/Columns/LimitsCard/Limits"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+
+[node name="SfxRamRow" type="HBoxContainer" parent="Scroll/Margin/Columns/LimitsCard/Limits/SnesOptions"]
+layout_mode = 2
+
+[node name="SfxRamLabel" type="Label" parent="Scroll/Margin/Columns/LimitsCard/Limits/SnesOptions/SfxRamRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Audio RAM kept for sound effects"
+autowrap_mode = 3
+
+[node name="SnesSfxRam" type="OptionButton" parent="Scroll/Margin/Columns/LimitsCard/Limits/SnesOptions/SfxRamRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 40)
+layout_mode = 2
+tooltip_text = "The music leaves this much audio RAM free for spcAllocateSoundRegion. The song's states fit in what is left: keep less to fit more states."
+
 [node name="FormatsCard" type="PanelContainer" parent="Scroll/Margin/Columns"]
 layout_mode = 2
 theme_type_variation = &"Card"

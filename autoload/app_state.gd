@@ -58,6 +58,9 @@ var pc_card := PcCards.DEFAULT
 ## Game Boy arranger options: sfx_channel (-1 none, 1 Pulse 2, 3 noise) and
 ## sfx_free (keep that channel free of music).
 var gameboy_options := {"sfx_channel": -1, "sfx_free": false}
+## SNES: KB of audio RAM the music leaves for sound effects (one of
+## [constant SnesSong.SFX_RESERVE_CHOICES_KB]); fewer states fit with more.
+var snes_sfx_ram_kb := SnesSong.DEFAULT_SFX_RESERVE_KB
 var _gb_song: GbSong
 var _gb_key := []
 var _nes_song: NesSong
@@ -125,6 +128,23 @@ func set_pc_card(card: String) -> void:
 		target_changed.emit(target)
 
 
+func set_snes_sfx_ram_kb(kb: int) -> void:
+	if kb != snes_sfx_ram_kb and SnesSong.SFX_RESERVE_CHOICES_KB.has(kb):
+		snes_sfx_ram_kb = kb
+		target_changed.emit(target)
+
+
+## The current target's options for [method ExportJob.arrange] and
+## [method ProjectFile.for_song].
+func target_options() -> Dictionary:
+	match target:
+		"pc":
+			return gameboy_options.merged({"card": pc_card})
+		"snes":
+			return {"sfx_ram_kb": snes_sfx_ram_kb}
+	return gameboy_options
+
+
 func set_gameboy_option(key: String, value: Variant) -> void:
 	if gameboy_options.get(key) != value:
 		gameboy_options[key] = value
@@ -188,6 +208,7 @@ func get_snes_song() -> SnesSong:
 	if _snes_song == null or key != _snes_key:
 		_snes_song = SnesArranger.arrange(SynthEngines.chip_song(song))
 		_snes_key = key
+	_snes_song.sfx_reserve = snes_sfx_ram_kb * 1024
 	return _snes_song
 
 
@@ -252,8 +273,15 @@ func get_pc_song() -> Variant:
 
 
 ## The current song arranged for the current target (cached), or null on
-## the modern target.
+## the modern target. It carries the song's states for the console exports.
 func get_arranged_song() -> Variant:
+	var arranged: Variant = _arranged_for_target()
+	if arranged is Object and not (arranged as Object).has_meta("adaptive_source"):
+		ConsoleAdaptive.attach(arranged, SynthEngines.chip_song(song))
+	return arranged
+
+
+func _arranged_for_target() -> Variant:
 	match target:
 		"gameboy":
 			return get_gameboy_song()
@@ -772,6 +800,8 @@ func open_project(text: String) -> String:
 		var card := str(options.get("card", project.get("card", "")))
 		if project_target == "pc" and PcCards.is_card(card):
 			set_pc_card(card)
+		if project_target == "snes" and options.has("sfx_ram_kb"):
+			set_snes_sfx_ram_kb(int(options["sfx_ram_kb"]))
 		set_target(project_target)
 	if project["kind"] == "song":
 		settings = project["settings"]

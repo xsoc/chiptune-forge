@@ -384,11 +384,17 @@ jobs:
         run: godot --headless --path . -s tools/snes_examples.gd -- "$PWD/snes_examples" < /dev/null
       - name: Build the example ROMs with PVSnesLib
         run: |
-          set -e
+          set -eo pipefail
           for dir in snes_examples/project snes_examples/sfx; do
-            make -C "$dir"
+            make -C "$dir" | tee "$dir/make.log"
             ls -l "$dir"/*.sfc
           done
+          # The state blocks must leave the audio RAM kept for sound effects:
+          # smconv counts the free bytes in its own packing.
+          free=$(grep -o '\*[0-9]* bytes free\*' snes_examples/project/make.log | grep -o '[0-9]*')
+          kept=$(cat snes_examples/sfx_ram_bytes.txt)
+          echo "smconv: $free bytes of audio RAM free; the export kept $kept"
+          [ "$free" -ge "$kept" ] || { echo "the state blocks took the audio RAM kept for sound effects"; exit 1; }
           # The song with its state blocks is bigger than one 32 KB ROM bank:
           # smconv splits it, and main.c must start SNESMod at SOUNDBANK__0.
           head -4 snes_examples/project/res/soundbank.asm

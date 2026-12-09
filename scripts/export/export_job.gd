@@ -36,9 +36,19 @@ var _r_fraction := 0.0
 const TARGETS: PackedStringArray = ["modern", "gameboy", "nes", "sms", "genesis", "snes", "pce", "gba", "msx", "c64", "pc"]
 
 
+## The SNES's audio RAM kept for sound effects, in bytes, from target
+## options' "sfx_ram_kb" (the default when missing or not a choice).
+static func sfx_reserve_bytes(target_options: Dictionary) -> int:
+	var kb := int(target_options.get("sfx_ram_kb", SnesSong.DEFAULT_SFX_RESERVE_KB))
+	if not SnesSong.SFX_RESERVE_CHOICES_KB.has(kb):
+		kb = SnesSong.DEFAULT_SFX_RESERVE_KB
+	return kb * 1024
+
+
 ## [param song] arranged for [param target], or null for "modern" (or an
 ## unknown target). [param gameboy_options] are the Game Boy's sound effect
-## channel options (see [GbArranger]); for "pc" they hold the "card".
+## channel options (see [GbArranger]); for "pc" they hold the "card", and
+## for "snes" "sfx_ram_kb" (see [method sfx_reserve_bytes]).
 static func arrange(target: String, song: ChipSong, gameboy_options := {}) -> Variant:
 	if not TARGETS.has(target) or target == "modern":
 		return null
@@ -57,6 +67,7 @@ static func arrange(target: String, song: ChipSong, gameboy_options := {}) -> Va
 			arranged = MdArranger.arrange(chip)
 		"snes":
 			arranged = SnesArranger.arrange(chip)
+			arranged.sfx_reserve = sfx_reserve_bytes(gameboy_options)
 		"pce":
 			arranged = PceArranger.arrange(chip)
 		"msx":
@@ -90,6 +101,10 @@ static func _song_job(target: String, song: ChipSong, options: Dictionary, arran
 		var gameboy: Dictionary = options.get("gameboy", {})
 		var arrange_options: Dictionary = {"card": options.get("card", gameboy.get("card", PcCards.DEFAULT))} if target == "pc" else gameboy
 		arranged = arrange(target, song, arrange_options)
+	elif arranged is Object and not (arranged as Object).has_meta("adaptive_source"):
+		# An arrangement made elsewhere: the console exports still need the
+		# song's states.
+		ConsoleAdaptive.attach(arranged, SynthEngines.chip_song(song))
 	match target:
 		"pc":
 			return for_pc_song(arranged, options)

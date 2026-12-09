@@ -237,7 +237,7 @@ func test_snes_blocks_fit_audio_ram() -> void:
 	var lay := ItWriter.states_layout(snes)
 	check(int(lay["states"]) > 0, "some states fit")
 	check((lay["patterns"] as Array).size() <= ItWriter.MAX_PATTERNS, "within SNESMod's patterns")
-	check(ItStates.pattern_bytes(lay) <= int(int(snes.ram_use()["free"]) * 0.8), "within the audio RAM left")
+	check(ItStates.pattern_bytes(lay) <= int(snes.ram_use()["free"]) - snes.sfx_reserve, "within the audio RAM left after the sound effects' share")
 	# The soundbank may span ROM banks; audio RAM is the tighter limit.
 	check(SnesSong.RAM_LIMIT + 1024 <= ItWriter.BANK_BYTES * ItWriter.SOUNDBANK_BANKS, "audio RAM's worth fits the soundbank's ROM banks")
 	var job := ExportJob.for_snes_song(snes, {"wav": false, "prefix": "s"})
@@ -271,3 +271,34 @@ func test_mega_drive_state_copies() -> void:
 	var main: String = job.files["genesis/main.c"].get_string_from_utf8()
 	check(main.contains("cf_md_frame()") and main.contains("s_arranged"), "main.c switches between the copies")
 	check(job.files["genesis/resources.res"].get_string_from_utf8().contains("s_arranged.vgm"), "the copies are resources")
+
+
+func test_snes_sound_effect_ram_is_configurable() -> void:
+	var song := _song()
+	var roomy: SnesSong = ExportJob.arrange("snes", song, {"sfx_ram_kb": 0})
+	var tight: SnesSong = ExportJob.arrange("snes", song, {"sfx_ram_kb": 24})
+	check_eq(roomy.sfx_reserve, 0, "0 KB kept")
+	check_eq(tight.sfx_reserve, 24 * 1024, "24 KB kept")
+	var unknown: SnesSong = ExportJob.arrange("snes", song, {"sfx_ram_kb": 5})
+	check_eq(unknown.sfx_reserve, SnesSong.DEFAULT_SFX_RESERVE_KB * 1024, "a size that isn't a choice falls back to the default")
+	var many := int(ItWriter.states_layout(roomy)["states"])
+	var few := int(ItWriter.states_layout(tight)["states"])
+	check(many >= few, "keeping less audio RAM never fits fewer states")
+	for snes: SnesSong in [roomy, tight]:
+		var lay := ItWriter.states_layout(snes)
+		if int(lay["states"]) > 0:
+			check(ItStates.pattern_bytes(lay) <= int(snes.ram_use()["free"]) - snes.sfx_reserve, "the blocks leave the RAM kept")
+	var report := "\n".join(TargetReport.lines("snes", true, song, tight, {}))
+	check(report.contains("24 KB of audio RAM kept"), "the report says how much is kept")
+	var job := ExportJob.for_snes_song(roomy, {"wav": false, "prefix": "s"})
+	job.run()
+	if many > 0:
+		check(job.files["snes/README.txt"].get_string_from_utf8().contains("at least 0 KB free"), "the README says how much is kept")
+
+
+func test_snes_sound_effect_ram_in_project() -> void:
+	var song := _song()
+	var text := ProjectFile.for_song(song, SongSettings.new(), "snes", {"sfx_ram_kb": 12})
+	var project := ProjectFile.parse(text)
+	check_eq(int(project["gameboy"].get("sfx_ram_kb", -1)), 12, "the project keeps the SNES's sound effect RAM")
+	check(not ProjectFile.for_song(song, SongSettings.new(), "nes", {"sfx_ram_kb": 12}).contains("sfx_ram_kb"), "only SNES projects keep it")

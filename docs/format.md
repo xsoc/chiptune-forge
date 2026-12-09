@@ -507,8 +507,10 @@ How each player turns a channel down:
   that doesn't loop gets whole copies, which start when it ends.
 
 - **SNES**: the SNESMod module holds a block of orders per state, as on
-  the GBA, with as many states as fit in SNESMod's 64 patterns and in 80%
-  of the audio RAM the samples and echo leave (the README says which).
+  the GBA, with as many states as fit in SNESMod's 64 patterns and in the
+  audio RAM the samples and echo leave, less the audio RAM kept for sound
+  effects (Export screen, `--sfx-ram` on the command line, `snes.sfx_ram_kb`
+  in a `.cforge` project; 4 KB by default). The README says which fit.
   A soundbank bigger than a 32 KB ROM bank spans banks 5 to 7: the
   Makefile writes `res/soundbank_start.h`, naming smconv's first label
   (`SOUNDBANK__` or `SOUNDBANK__0`) for `spcSetBank`. The
