@@ -478,7 +478,7 @@ jobs:
       - name: Install Pasmo and build libvgm's vgm2wav
         run: |
           set -e
-          sudo apt-get install -y -q pasmo > /dev/null
+          sudo apt-get update -qq && sudo apt-get install -y -q pasmo > /dev/null
           mkdir -p "$RUNNER_TEMP/tools"
           cd "$RUNNER_TEMP/tools"
           cmake -S "$GITHUB_WORKSPACE/libvgm" -B libvgm-build -DCMAKE_BUILD_TYPE=Release \
@@ -540,7 +540,7 @@ jobs:
       - name: Install cc65 and sidplayfp
         run: |
           set -e
-          sudo apt-get install -y -q cc65 sidplayfp > /dev/null
+          sudo apt-get update -qq && sudo apt-get install -y -q cc65 sidplayfp > /dev/null
           mkdir -p "$RUNNER_TEMP/tools"
           cd "$RUNNER_TEMP/tools"
           echo "$RUNNER_TEMP/tools" >> $GITHUB_PATH
