@@ -126,6 +126,9 @@ bottom:
 Play it in your browser at https://xsoc.github.io/chiptune-forge/ (deployed
 from `main` on every push).
 
+On desktop and the web, Alt+Enter (Ctrl+Cmd+F on macOS) switches full
+screen on and off.
+
 Or open the project in Godot 4.8 or later and press Play. Export presets for
 Web, Linux, Windows, macOS and Android are included; see
 [CONTRIBUTING.md](CONTRIBUTING.md) for building them.

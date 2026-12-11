@@ -1,5 +1,6 @@
 extends "res://tests/test_case.gd"
-## The About screen's licence list, Surprise me, and 48 kHz exports.
+## The About screen's licence list, Surprise me, 48 kHz exports and the
+## full screen shortcut.
 
 
 func test_about_lists_every_third_party_row() -> void:
@@ -19,6 +20,15 @@ func test_about_dialog_builds() -> void:
 	var dialog: AboutDialog = load("res://scenes/components/about_dialog.tscn").instantiate()
 	check(dialog.get_node("%Notices") is RichTextLabel)
 	dialog.free()
+
+
+func test_full_screen_shortcut() -> void:
+	check(ProjectSettings.get_setting("display/window/size/enable_toggle_fullscreen_shortcut", false), "shortcut enabled")
+	var alt_enter := InputEventKey.new()
+	alt_enter.keycode = KEY_ENTER
+	alt_enter.alt_pressed = true
+	alt_enter.pressed = true
+	check(alt_enter.is_action_pressed("ui_toggle_fullscreen", false, true), "Alt+Enter toggles full screen")
 
 
 func test_surprise_pairs_suit_each_other() -> void:
