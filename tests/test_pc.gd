@@ -72,7 +72,9 @@ func test_rhythm_mode_drums_sound() -> void:
 
 func test_muted_channels_are_silent() -> void:
 	var song := _song()
-	for card in ["adlib", "sbpro", "sb16"]:
+	for card in PcCards.CARDS:
+		if not PcCards.is_fm(card):
+			continue
 		var opl := OplArranger.arrange(song, card)
 		var seq := OplSequencer.new(opl, 22050, song.data["channels"].size())
 		check_silent_when_muted(seq, song.data["channels"].size(), 10, card)
