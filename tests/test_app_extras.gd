@@ -29,6 +29,13 @@ func test_full_screen_shortcut() -> void:
 	alt_enter.alt_pressed = true
 	alt_enter.pressed = true
 	check(alt_enter.is_action_pressed("ui_toggle_fullscreen", false, true), "Alt+Enter toggles full screen")
+	if OS.has_feature("macos"):
+		var cmd_f := InputEventKey.new()
+		cmd_f.keycode = KEY_F
+		cmd_f.ctrl_pressed = true
+		cmd_f.meta_pressed = true
+		cmd_f.pressed = true
+		check(cmd_f.is_action_pressed("ui_toggle_fullscreen", false, true), "Ctrl+Cmd+F toggles full screen on macOS")
 
 
 func test_surprise_pairs_suit_each_other() -> void:
