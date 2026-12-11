@@ -4,7 +4,7 @@
 # Paths are relative to /work, so mount your project there.
 FROM ubuntu:24.04
 
-ARG GODOT_VERSION=4.5.1
+ARG GODOT_VERSION=4.8
 RUN apt-get update \
 	&& apt-get install -y --no-install-recommends ca-certificates curl unzip libfontconfig1 \
 	&& rm -rf /var/lib/apt/lists/* \

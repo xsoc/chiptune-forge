@@ -21,6 +21,20 @@ func check_near(actual: float, expected: float, tolerance: float, message := "")
 		failures.append("%sexpected %s ± %s, got %s" % [message + ": " if message else "", expected, tolerance, actual])
 
 
+## Mutes every one of [param channels] parts on [param seq], plays
+## [param blocks] blocks of 2048 frames from the start and checks it stays
+## silent.
+func check_silent_when_muted(seq: ChipSongSequencer, channels: int, blocks: int, label := "") -> void:
+	for c in channels:
+		seq.set_channel_muted(c, true)
+	seq.seek_step(0)
+	var peak := 0.0
+	for i in blocks:
+		for f in seq.render(2048):
+			peak = maxf(peak, absf(f.x))
+	check(peak < 0.02, "%ssilent when every part is muted (peak %s)" % [label + " " if label else "", peak])
+
+
 ## Compares [param text] with the golden file [param golden_name] in
 ## tests/golden/. With --update-golden the file is rewritten instead.
 func check_golden(golden_name: String, text: String) -> void:

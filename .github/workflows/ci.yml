@@ -9,21 +9,20 @@ on:
   workflow_dispatch:
 
 env:
-  GODOT_VERSION: 4.5.1
+  GODOT_VERSION: "4.8"
 
 jobs:
   test:
     name: Tests
     runs-on: ubuntu-latest
-    container:
-      image: barichello/godot-ci:4.5.1
     steps:
       - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-godot
       - name: Import
-        run: godot --headless --path . --import
+        run: godot --headless --path . --import < /dev/null
       - name: Run tests
         run: |
-          godot --headless --path . -s tests/run_tests.gd 2>&1 | tee test.log
+          godot --headless --path . -s tests/run_tests.gd < /dev/null 2>&1 | tee test.log
           status=${PIPESTATUS[0]}
           if grep -q "SCRIPT ERROR" test.log; then
             echo "Script errors during the test run"
@@ -37,14 +36,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Install Godot
-        run: |
-          set -e
-          mkdir -p "$RUNNER_TEMP/tools"
-          cd "$RUNNER_TEMP/tools"
-          curl -sSLo godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
-          unzip -q godot.zip && mv "Godot_v${GODOT_VERSION}-stable_linux.x86_64" godot
-          echo "$RUNNER_TEMP/tools" >> $GITHUB_PATH
+      - uses: ./.github/actions/setup-godot
       - name: Write tables and the traces the GDScript runtime plays
         run: |
           godot --headless --path . --import < /dev/null
@@ -77,13 +69,12 @@ jobs:
       GBDK_VERSION: 4.4.0
     steps:
       - uses: actions/checkout@v4
-      - name: Install Godot, RGBDS, GBDK and PyBoy
+      - uses: ./.github/actions/setup-godot
+      - name: Install RGBDS, GBDK and PyBoy
         run: |
           set -e
           mkdir -p "$RUNNER_TEMP/tools/rgbds"
           cd "$RUNNER_TEMP/tools"
-          curl -sSLo godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
-          unzip -q godot.zip && mv "Godot_v${GODOT_VERSION}-stable_linux.x86_64" godot
           # rgb2sdas, which turns hUGEDriver into a GBDK library, reads the
           # object format of RGBDS 0.6.
           curl -sSL "https://github.com/gbdev/rgbds/releases/download/v${RGBDS_VERSION}/rgbds-${RGBDS_VERSION}-linux-x86_64.tar.xz" | tar -xJ -C rgbds
@@ -130,15 +121,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Install Godot and FamiStudio
+      - uses: ./.github/actions/setup-godot
+      - name: Install FamiStudio
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -e
           mkdir -p "$RUNNER_TEMP/tools/famistudio"
           cd "$RUNNER_TEMP/tools"
-          curl -sSLo godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
-          unzip -q godot.zip && mv "Godot_v${GODOT_VERSION}-stable_linux.x86_64" godot
           echo "$RUNNER_TEMP/tools" >> $GITHUB_PATH
           # The exported projects carry no FamiStudio version, so any current
           # release reads them; test against the latest one.
@@ -223,13 +213,12 @@ jobs:
           repository: sverx/devkitSMS
           path: devkitsms
           sparse-checkout: PSGlib
-      - name: Install Godot, SDCC and PSGlib's tools
+      - uses: ./.github/actions/setup-godot
+      - name: Install SDCC and PSGlib's tools
         run: |
           set -e
           mkdir -p "$RUNNER_TEMP/tools"
           cd "$RUNNER_TEMP/tools"
-          curl -sSLo godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
-          unzip -q godot.zip && mv "Godot_v${GODOT_VERSION}-stable_linux.x86_64" godot
           sudo apt-get update -qq && sudo apt-get install -y -qq sdcc zlib1g-dev > /dev/null
           src="$GITHUB_WORKSPACE/psglib/tools/src"
           gcc -O2 -o vgm2psg "$src/vgm2psg.c" -lz
@@ -289,13 +278,12 @@ jobs:
         with:
           repository: ValleyBell/libvgm
           path: libvgm
-      - name: Install Godot, SGDK, libvgm's vgm2wav and stable-retro
+      - uses: ./.github/actions/setup-godot
+      - name: Install SGDK, libvgm's vgm2wav and stable-retro
         run: |
           set -e
           mkdir -p "$RUNNER_TEMP/tools"
           cd "$RUNNER_TEMP/tools"
-          curl -sSLo godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
-          unzip -q godot.zip && mv "Godot_v${GODOT_VERSION}-stable_linux.x86_64" godot
           cmake -S "$GITHUB_WORKSPACE/libvgm" -B libvgm-build -DCMAKE_BUILD_TYPE=Release \
             -DBUILD_LIBAUDIO=OFF -DBUILD_PLAYER=OFF -DBUILD_TESTS=OFF -DUSE_SANITIZERS=OFF > /dev/null
           cmake --build libvgm-build -j4 --target vgm2wav > /dev/null
@@ -357,15 +345,14 @@ jobs:
       PVSNESLIB_TAG: 4.7.1
     steps:
       - uses: actions/checkout@v4
-      - name: Install Godot, PVSnesLib, libopenmpt and stable-retro
+      - uses: ./.github/actions/setup-godot
+      - name: Install PVSnesLib, libopenmpt and stable-retro
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -e
           mkdir -p "$RUNNER_TEMP/tools/pvsneslib"
           cd "$RUNNER_TEMP/tools"
-          curl -sSLo godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
-          unzip -q godot.zip && mv "Godot_v${GODOT_VERSION}-stable_linux.x86_64" godot
           echo "$RUNNER_TEMP/tools" >> $GITHUB_PATH
           gh release view "$PVSNESLIB_TAG" --repo alekmaul/pvsneslib --json assets --jq '.assets[].name'
           gh release download "$PVSNESLIB_TAG" --repo alekmaul/pvsneslib --pattern '*linux*' --dir pvsneslib
@@ -435,13 +422,12 @@ jobs:
         with:
           repository: pce-devel/huc
           path: huc
-      - name: Install Godot and stable-retro, and build HuCC
+      - uses: ./.github/actions/setup-godot
+      - name: Install stable-retro and build HuCC
         run: |
           set -e
           mkdir -p "$RUNNER_TEMP/tools"
           cd "$RUNNER_TEMP/tools"
-          curl -sSLo godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
-          unzip -q godot.zip && mv "Godot_v${GODOT_VERSION}-stable_linux.x86_64" godot
           echo "$RUNNER_TEMP/tools" >> $GITHUB_PATH
           git -C "$GITHUB_WORKSPACE/huc" log -1 --format='HuCC at %H (%cs)'
           make -C "$GITHUB_WORKSPACE/huc" > /dev/null
@@ -488,14 +474,13 @@ jobs:
         with:
           repository: ValleyBell/libvgm
           path: libvgm
-      - name: Install Godot and Pasmo, and build libvgm's vgm2wav
+      - uses: ./.github/actions/setup-godot
+      - name: Install Pasmo and build libvgm's vgm2wav
         run: |
           set -e
           sudo apt-get install -y -q pasmo > /dev/null
           mkdir -p "$RUNNER_TEMP/tools"
           cd "$RUNNER_TEMP/tools"
-          curl -sSLo godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
-          unzip -q godot.zip && mv "Godot_v${GODOT_VERSION}-stable_linux.x86_64" godot
           cmake -S "$GITHUB_WORKSPACE/libvgm" -B libvgm-build -DCMAKE_BUILD_TYPE=Release \
             -DBUILD_LIBAUDIO=OFF -DBUILD_PLAYER=OFF -DBUILD_TESTS=OFF -DUSE_SANITIZERS=OFF > /dev/null
           cmake --build libvgm-build -j4 --target vgm2wav > /dev/null
@@ -551,14 +536,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Install Godot, cc65 and sidplayfp
+      - uses: ./.github/actions/setup-godot
+      - name: Install cc65 and sidplayfp
         run: |
           set -e
           sudo apt-get install -y -q cc65 sidplayfp > /dev/null
           mkdir -p "$RUNNER_TEMP/tools"
           cd "$RUNNER_TEMP/tools"
-          curl -sSLo godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
-          unzip -q godot.zip && mv "Godot_v${GODOT_VERSION}-stable_linux.x86_64" godot
           echo "$RUNNER_TEMP/tools" >> $GITHUB_PATH
       - name: The bundled player binary is its source assembled
         run: |
@@ -609,15 +593,14 @@ jobs:
         with:
           repository: ValleyBell/libvgm
           path: libvgm
-      - name: Install Godot, AdPlug, FFmpeg, and libvgm's vgm2wav
+      - uses: ./.github/actions/setup-godot
+      - name: Install AdPlug, FFmpeg, and libvgm's vgm2wav
         run: |
           set -e
           sudo apt-get update -qq
           sudo apt-get install -y -q adplay ffmpeg fluidsynth fluid-soundfont-gm openmpt123 > /dev/null
           mkdir -p "$RUNNER_TEMP/tools"
           cd "$RUNNER_TEMP/tools"
-          curl -sSLo godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
-          unzip -q godot.zip && mv "Godot_v${GODOT_VERSION}-stable_linux.x86_64" godot
           cmake -S "$GITHUB_WORKSPACE/libvgm" -B libvgm-build -DCMAKE_BUILD_TYPE=Release \
             -DBUILD_LIBAUDIO=OFF -DBUILD_PLAYER=OFF -DBUILD_TESTS=OFF -DUSE_SANITIZERS=OFF > /dev/null
           cmake --build libvgm-build -j4 --target vgm2wav > /dev/null
@@ -680,13 +663,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Install Godot, devkitARM, libopenmpt and stable-retro
+      - uses: ./.github/actions/setup-godot
+      - name: Install devkitARM, libopenmpt and stable-retro
         run: |
           set -e
           mkdir -p "$RUNNER_TEMP/tools"
           cd "$RUNNER_TEMP/tools"
-          curl -sSLo godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
-          unzip -q godot.zip && mv "Godot_v${GODOT_VERSION}-stable_linux.x86_64" godot
           echo "$RUNNER_TEMP/tools" >> $GITHUB_PATH
           docker pull -q devkitpro/devkitarm
           docker image inspect devkitpro/devkitarm --format 'devkitARM image {{index .RepoDigests 0}}'
@@ -785,8 +767,6 @@ jobs:
     name: Export ${{ matrix.preset }}
     needs: [test, gameboy, nes, sms, genesis, snes, pce, msx, c64, pc, gba, cli]
     runs-on: ubuntu-latest
-    container:
-      image: barichello/godot-ci:4.5.1
     strategy:
       fail-fast: false
       matrix:
@@ -808,11 +788,10 @@ jobs:
             artifact: chiptune-forge-android
     steps:
       - uses: actions/checkout@v4
-      - name: Install export templates
-        run: |
-          mkdir -p ~/.local/share/godot/export_templates
-          ln -s /root/.local/share/godot/export_templates/${GODOT_VERSION}.stable \
-            ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
+      - uses: ./.github/actions/setup-godot
+        with:
+          templates: 'true'
+          android: ${{ matrix.preset == 'Android' }}
       # The run number goes up by one on every CI run, so each build gets a
       # bigger number. It shows in the app's header.
       - name: Stamp build number
@@ -832,11 +811,6 @@ jobs:
           KEYSTORE_USER: ${{ secrets.ANDROID_KEYSTORE_USER }}
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
-          echo "GODOT_ANDROID_KEYSTORE_DEBUG_PATH=/root/debug.keystore" >> $GITHUB_ENV
-          echo "GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey" >> $GITHUB_ENV
-          echo "GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android" >> $GITHUB_ENV
-          mkdir -p ~/.config/godot
-          cp /root/.config/godot/editor_settings-4*.tres ~/.config/godot/ 2>/dev/null || true
           # Sign with the release key when the repo has one, else fall back
           # to the debug key.
           if [ -n "$KEYSTORE_BASE64" ]; then
@@ -849,14 +823,14 @@ jobs:
             echo "ANDROID_SIGNING=debug" >> $GITHUB_ENV
           fi
       - name: Import
-        run: godot --headless --path . --import
+        run: godot --headless --path . --import < /dev/null
       - name: Export
         run: |
           mkdir -p "$(dirname "${{ matrix.path }}")"
           if [ "${{ matrix.preset }}" = "Android" ] && [ "$ANDROID_SIGNING" = "debug" ]; then
-            godot --headless --path . --export-debug "${{ matrix.preset }}" "${{ matrix.path }}"
+            godot --headless --path . --export-debug "${{ matrix.preset }}" "${{ matrix.path }}" < /dev/null
           else
-            godot --headless --path . --export-release "${{ matrix.preset }}" "${{ matrix.path }}"
+            godot --headless --path . --export-release "${{ matrix.preset }}" "${{ matrix.path }}" < /dev/null
           fi
           test -s "${{ matrix.path }}"
           if [ "${{ matrix.preset }}" = "Android" ]; then
@@ -876,15 +850,12 @@ jobs:
     needs: export
     if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
-    container:
-      image: barichello/godot-ci:4.5.1
     steps:
       - uses: actions/checkout@v4
-      - name: Install export templates
-        run: |
-          mkdir -p ~/.local/share/godot/export_templates
-          ln -s /root/.local/share/godot/export_templates/${GODOT_VERSION}.stable \
-            ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
+      - uses: ./.github/actions/setup-godot
+        with:
+          templates: 'true'
+          android: 'true'
       - name: Stamp build number
         run: bash tools/stamp_build.sh "${GITHUB_RUN_NUMBER}"
       - uses: actions/download-artifact@v4
@@ -900,8 +871,6 @@ jobs:
           KEYSTORE_USER: ${{ secrets.ANDROID_KEYSTORE_USER }}
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
-          mkdir -p ~/.config/godot
-          cp /root/.config/godot/editor_settings-4*.tres ~/.config/godot/ 2>/dev/null || true
           if [ -z "$KEYSTORE_BASE64" ]; then
             echo "::warning::No ANDROID_KEYSTORE_BASE64 secret, so no Play bundle. See docs/release.md."
             echo "PLAY_SKIP=1" >> $GITHUB_ENV
@@ -915,10 +884,10 @@ jobs:
         if: env.PLAY_SKIP != '1'
         run: |
           set -e
-          godot --headless --path . --import
-          godot --headless --path . --install-android-build-template
+          godot --headless --path . --import < /dev/null
+          godot --headless --path . --install-android-build-template < /dev/null
           mkdir -p build/play
-          godot --headless --path . --export-release "Android Play" build/play/chiptune-forge.aab
+          godot --headless --path . --export-release "Android Play" build/play/chiptune-forge.aab < /dev/null
           test -s build/play/chiptune-forge.aab
       - uses: actions/upload-artifact@v4
         if: env.PLAY_SKIP != '1'
@@ -936,15 +905,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Install Godot and a virtual display
+      - uses: ./.github/actions/setup-godot
+      - name: Install a virtual display
         run: |
           set -e
           sudo apt-get update -q
           sudo apt-get install -y -q --no-install-recommends xvfb libgl1 libglx-mesa0 libgl1-mesa-dri
-          cd "$RUNNER_TEMP"
-          curl -sSLo godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
-          unzip -q godot.zip && mv "Godot_v${GODOT_VERSION}-stable_linux.x86_64" godot
-          echo "$RUNNER_TEMP" >> $GITHUB_PATH
       - name: Stamp build number
         run: bash tools/stamp_build.sh "${GITHUB_RUN_NUMBER}"
       - name: Stamp release version

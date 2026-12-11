@@ -26,9 +26,7 @@
 			"outro": true,
 			"loop": true,
 			"seed": "boss",
-			"variations": {
-
-			}
+			"variations": {}
 		},
 		"key": "G Harmonic minor",
 		"form": "boss",

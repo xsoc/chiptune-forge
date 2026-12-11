@@ -6,7 +6,7 @@ MIT-compatible: no GPL or LGPL code, in the app or in the plugin.
 
 | Component | Where | Licence | Notes |
 |---|---|---|---|
-| Godot Engine 4.5 | Runtime of every build | MIT | https://godotengine.org/license |
+| Godot Engine 4.8 | Runtime of every build | MIT | https://godotengine.org/license |
 | Inter | `assets/fonts/Inter.ttf` | SIL OFL 1.1 | `assets/fonts/Inter-OFL.txt`. Fonts stay under the OFL; they are not relicensed as MIT. |
 | Space Grotesk | `assets/fonts/SpaceGrotesk.ttf` | SIL OFL 1.1 | `assets/fonts/SpaceGrotesk-OFL.txt` |
 | JetBrains Mono | `assets/fonts/JetBrainsMono.ttf` | SIL OFL 1.1 | `assets/fonts/JetBrainsMono-OFL.txt` |

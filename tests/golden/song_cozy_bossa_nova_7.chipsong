@@ -26,9 +26,7 @@
 			"outro": true,
 			"loop": true,
 			"seed": "7",
-			"variations": {
-
-			}
+			"variations": {}
 		},
 		"key": "Eb Major",
 		"form": "aaba",

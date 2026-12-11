@@ -1,0 +1,74 @@
+name: Set up Godot
+description: >
+  Installs the official Godot editor build for Linux (version from the
+  workflow's GODOT_VERSION) and puts `godot` on the PATH. Optionally adds the
+  export templates and Android export settings.
+inputs:
+  templates:
+    description: Also install the export templates.
+    default: 'false'
+  android:
+    description: >
+      Also point Godot at the runner's Android SDK and JDK 17, and make a
+      debug keystore. Needs templates.
+    default: 'false'
+runs:
+  using: composite
+  steps:
+    - name: Install Godot ${{ env.GODOT_VERSION }}
+      shell: bash
+      run: |
+        set -euo pipefail
+        : "${GODOT_VERSION:?Set GODOT_VERSION in the workflow env}"
+        base="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable"
+        dir="$RUNNER_TEMP/godot"
+        mkdir -p "$dir"
+        curl -sSfLo "$dir/godot.zip" "$base/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+        unzip -q -o "$dir/godot.zip" -d "$dir"
+        mv "$dir/Godot_v${GODOT_VERSION}-stable_linux.x86_64" "$dir/godot"
+        rm "$dir/godot.zip"
+        echo "$dir" >> "$GITHUB_PATH"
+        "$dir/godot" --version < /dev/null
+    - name: Install export templates
+      if: inputs.templates == 'true'
+      shell: bash
+      run: |
+        set -euo pipefail
+        base="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable"
+        dest="$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
+        mkdir -p "$dest"
+        curl -sSfLo "$RUNNER_TEMP/templates.tpz" "$base/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
+        unzip -q -j -o "$RUNNER_TEMP/templates.tpz" 'templates/*' -d "$dest"
+        rm "$RUNNER_TEMP/templates.tpz"
+        test "$(cat "$dest/version.txt")" = "${GODOT_VERSION}.stable"
+    # Godot keeps editor settings per minor version (editor_settings-4.8.tres).
+    # The GODOT_ANDROID_KEYSTORE_DEBUG_* variables override the keystore
+    # settings, so release jobs can still swap in their own key.
+    - name: Android export settings
+      if: inputs.android == 'true'
+      shell: bash
+      run: |
+        set -euo pipefail
+        : "${ANDROID_HOME:?The runner has no Android SDK}"
+        java_home="${JAVA_HOME_17_X64:?The runner has no JDK 17}"
+        keystore="$RUNNER_TEMP/debug.keystore"
+        "$java_home/bin/keytool" -genkeypair -keyalg RSA -alias androiddebugkey \
+          -keypass android -storepass android -keystore "$keystore" \
+          -dname "CN=Android Debug,O=Android,C=US" -validity 9999 > /dev/null
+        minor="$(echo "$GODOT_VERSION" | cut -d. -f1,2)"
+        mkdir -p "$HOME/.config/godot"
+        cat > "$HOME/.config/godot/editor_settings-${minor}.tres" <<SETTINGS
+        [gd_resource type="EditorSettings" format=3]
+
+        [resource]
+        export/android/java_sdk_path = "$java_home"
+        export/android/android_sdk_path = "$ANDROID_HOME"
+        export/android/debug_keystore = "$keystore"
+        export/android/debug_keystore_user = "androiddebugkey"
+        export/android/debug_keystore_pass = "android"
+        SETTINGS
+        {
+          echo "GODOT_ANDROID_KEYSTORE_DEBUG_PATH=$keystore"
+          echo "GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey"
+          echo "GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android"
+        } >> "$GITHUB_ENV"

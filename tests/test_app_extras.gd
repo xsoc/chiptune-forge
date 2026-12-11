@@ -5,7 +5,7 @@ extends "res://tests/test_case.gd"
 func test_about_lists_every_third_party_row() -> void:
 	var markdown := FileAccess.get_file_as_string("res://THIRD_PARTY.md")
 	var text := AboutDialog.notices_bbcode(markdown)
-	check(text.contains("[b]Godot Engine 4.5[/b]: MIT"), "Godot row")
+	check(text.contains("[b]Godot Engine 4.8[/b]: MIT"), "Godot row")
 	check(text.contains("OPL2 and OPL3"), "the DOS PC rows")
 	var rows := 0
 	for line in markdown.split("\n"):
