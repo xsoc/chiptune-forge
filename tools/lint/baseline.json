@@ -72,7 +72,6 @@
    "magic-number": {
     "0.02 | weights [ e ] = counts [ e ] + 0.02": 1,
     "0.25 | var a : = - PI * ( j + 0.25 ) / HALF": 1,
-    "0x02 | _write_page ( [ _identification ( ) ] , 0 , 0x02 )": 1,
     "0x04 | _write_page ( _page_packets , _page_granule , 0x04 )": 1,
     "0x04c11db7 | r = ( ( r < < 1 ) ^ 0x04c11db7 ) if r & 0x80000000 else ( r < < 1 )": 1,
     "0x564342 | w . put ( 0x564342 , 24 )": 1,
@@ -996,8 +995,6 @@
    },
    "magic-number": {
     "0.667 | var swing_ticks : = int ( swing * ticks_per_step * 0.667 )": 1,
-    "0x00 | out . append_array ( PackedByteArray ( [ 0xFF , 0x2F , 0x00 ] ) )": 1,
-    "0x01 | events . append ( [ 0 , _meta ( 0x01 , str ( song . data [ \"meta\" ] . ge": 1,
     "0x03 | events . append ( [ 0 , _meta ( 0x03 , song . get_title ( ) . to_utf8_bu": 1,
     "0x03 | events . append ( [ 0 , _meta ( 0x03 , track_name . to_utf8_buffer ( ) )": 2,
     "0x06 | events . append ( [ marker [ 0 ] + lead_in , _meta ( 0x06 , str ( marker": 1,
@@ -1924,8 +1921,6 @@
    },
    "magic-number": {
     "0.1 | var target : = held + ( peak - held ) * 0.1": 1,
-    "0x00 | return PackedInt32Array ( [ 0x00 , 0x00 ] )": 2,
-    "0x00 | return PackedInt32Array ( [ 0x00 , 0xF2 ] )": 1,
     "0xF2 | return PackedInt32Array ( [ 0x00 , 0xF2 ] )": 1,
     "1000.0 | decay = _nearest ( DECAY_MS . map ( func ( ms : int ) - > float : return": 1,
     "1000.0 | var attack : = 0 if peak_at = = 0 else _nearest ( ATTACK_MS , peak_at * ": 1,
@@ -2413,7 +2408,6 @@
     "# driver pauses the channel first.": 1
    },
    "magic-number": {
-    "0x0 | 0x0 :": 1,
     "0x0F | apu . write ( reg , ( apu . read ( reg ) & 0x0F ) | swapped )": 1,
     "0x0F | base + = param & 0x0F": 1,
     "0x0F | note + = param & 0x0F": 1,
@@ -2803,9 +2797,6 @@
     "# The high byte first: it is latched until the low byte arrives.": 1
    },
    "magic-number": {
-    "0x00 | apu . fm_write ( 0 , 0x22 , 0x00 )": 1,
-    "0x00 | apu . fm_write ( 0 , 0x27 , 0x00 )": 1,
-    "0x00 | apu . fm_write ( 0 , 0x2B , 0x00 )": 1,
     "0x0F | apu . psg_write ( 0x80 | latch | ( period & 0x0F ) )": 1,
     "0x22 | apu . fm_write ( 0 , 0x22 , 0x00 )": 1,
     "0x27 | apu . fm_write ( 0 , 0x27 , 0x00 )": 1,
@@ -2932,7 +2923,6 @@
     "d2e74bb4c363": 2
    },
    "magic-number": {
-    "0x00 | header . encode_u32 ( 0x00 , 0x206D6756 )": 1,
     "0x0009 | header . encode_u16 ( 0x28 , 0x0009 )": 1,
     "0x04 | header . encode_u32 ( 0x04 , header . size ( ) - 4 )": 1,
     "0x08 | header . encode_u32 ( 0x08 , 0x160 )": 1,
@@ -3120,7 +3110,6 @@
     "# Tone on, noise off.": 1
    },
    "magic-number": {
-    "0x02 | mixer = ( mixer | 0x02 ) & ~ 0x10": 1,
     "0x0F | var index : = ( ( drums . note + drums . arp_value ( ) ) & 0x0F ) ^ 0x0F": 2,
     "0x10 | mixer = ( mixer | 0x02 ) & ~ 0x10": 1,
     "0x12 | mixer | = 0x12": 1,
@@ -3212,8 +3201,6 @@
     "947a961bab50": 1
    },
    "magic-number": {
-    "0x00 | header . encode_u32 ( 0x00 , 0x206D6756 )": 1,
-    "0x00 | header [ 0x78 ] = 0x00": 1,
     "0x04 | header . encode_u32 ( 0x04 , 0x100 + data . size ( ) - 4 )": 1,
     "0x08 | header . encode_u32 ( 0x08 , 0x151 )": 1,
     "0x100 | header . encode_u32 ( 0x04 , 0x100 + data . size ( ) - 4 )": 1,
@@ -3267,17 +3254,6 @@
     "814035ae1abe": 2
    },
    "magic-number": {
-    "0x00 | 0x00 : volume [ 0 ] = w [ 2 ] & 0x0f": 1,
-    "0x00 | data [ 0 ] = 0x80 if relative else 0x00": 1,
-    "0x00 | regs [ 0x00 ] = 0x30": 1,
-    "0x00 | return PackedByteArray ( [ 0x00 , v , 0x7f , 0x00 , 0x02 ] )": 2,
-    "0x00 | return PackedByteArray ( [ v , 0x7f , 0x00 , 0x00 ] )": 2,
-    "0x00 | var default_duty_env : = PackedByteArray ( [ 0x7f , 0x00 , 0x00 ] )": 2,
-    "0x00 | var default_env : = PackedByteArray ( [ 0xc0 , 0x7f , 0x00 , 0x01 ] )": 1,
-    "0x00 | var default_pitch_env : = PackedByteArray ( [ 0x00 , 0xc0 , 0x7f , 0x00 ": 2,
-    "0x01 | var default_env : = PackedByteArray ( [ 0xc0 , 0x7f , 0x00 , 0x01 ] )": 1,
-    "0x02 | return PackedByteArray ( [ 0x00 , v , 0x7f , 0x00 , 0x02 ] )": 1,
-    "0x02 | var default_pitch_env : = PackedByteArray ( [ 0x00 , 0xc0 , 0x7f , 0x00 ": 1,
     "0x04 | 0x04 : volume [ 1 ] = w [ 2 ] & 0x0f": 1,
     "0x04 | regs [ 0x04 ] = 0x30": 1,
     "0x08 | 0x08 : volume [ 2 ] = w [ 2 ] & 0x7f": 1,
@@ -3730,13 +3706,6 @@
     "0.16 | fx [ \"echo\" ] = maxf ( float ( fx . get ( \"echo\" , 0.0 ) ) , 0.22 if mt ": 1,
     "0.22 | fx [ \"echo\" ] = maxf ( float ( fx . get ( \"echo\" , 0.0 ) ) , 0.22 if mt ": 1,
     "0.4 | fx [ \"echo_feedback\" ] = 0.5 if mt else 0.4": 1,
-    "0x00 | messages . append ( roland_sysex ( 0x16 , [ 0x10 , 0x00 , 0x01 ] , [ 0 ,": 1,
-    "0x00 | messages . append ( roland_sysex ( 0x16 , [ 0x10 , 0x00 , 0x04 ] , reser": 1,
-    "0x00 | messages . append ( roland_sysex ( 0x16 , [ 0x10 , 0x00 , 0x0D ] , [ 1 ,": 1,
-    "0x00 | messages . append ( roland_sysex ( 0x16 , [ 0x20 , 0x00 , 0x00 ] , chars": 2,
-    "0x00 | out . sysex = [ PackedByteArray ( [ 0xF0 , 0x7E , 0x7F , 0x09 , 0x01 , 0": 2,
-    "0x01 | messages . append ( roland_sysex ( 0x16 , [ 0x10 , 0x00 , 0x01 ] , [ 0 ,": 1,
-    "0x01 | out . sysex = [ PackedByteArray ( [ 0xF0 , 0x7E , 0x7F , 0x09 , 0x01 , 0": 1,
     "0x04 | messages . append ( roland_sysex ( 0x16 , [ 0x10 , 0x00 , 0x04 ] , reser": 1,
     "0x09 | out . sysex = [ PackedByteArray ( [ 0xF0 , 0x7E , 0x7F , 0x09 , 0x01 , 0": 1,
     "0x0D | messages . append ( roland_sysex ( 0x16 , [ 0x10 , 0x00 , 0x0D ] , [ 1 ,": 1,
@@ -3813,7 +3782,6 @@
     "0.1875 | var att : = _att [ op ] + _tl [ op ] * 4.0 + ksl_db / 0.1875": 1,
     "0.1875 | var trem : = ( 0.5 - 0.5 * cos ( TAU * 3.7 * _lfo_time ) ) * ( 4.8 if _a": 1,
     "0.25 | v = absf ( s ) if fmod ( x , 0.5 ) < 0.25 else 0.0": 1,
-    "0x01 | 0x01 :": 1,
     "0x05 | if bank = = 1 and reg = = 0x05 :": 1,
     "0x08 | 0x08 :": 1,
     "0x0F | var c : = reg & 0x0F": 1,
@@ -4116,9 +4084,6 @@
     "# Waveform select on; note select 0.": 1
    },
    "magic-number": {
-    "0x00 | apu . write ( bank , 0x08 , 0x00 )": 1,
-    "0x01 | apu . write ( 1 , 0x05 , 0x01 )": 1,
-    "0x01 | apu . write ( bank , 0x01 , 0x20 )": 1,
     "0x05 | apu . write ( 1 , 0x05 , 0x01 )": 1,
     "0x08 | apu . write ( bank , 0x08 , 0x00 )": 1,
     "0x10 | return 0x10": 1,
@@ -4232,7 +4197,6 @@
     "9ec36f993262": 1
    },
    "magic-number": {
-    "0x00 | header . encode_u32 ( 0x00 , 0x206D6756 )": 1,
     "0x04 | header . encode_u32 ( 0x04 , header . size ( ) - 4 )": 1,
     "0x08 | header . encode_u32 ( 0x08 , 0x151 )": 1,
     "0x100 | header . encode_u32 ( 0x1C , 0x100 + loop_offset - 0x1C )": 1,
@@ -4335,10 +4299,7 @@
    },
    "magic-number": {
     "0.9 | out . samples [ i ] = roundf ( clampf ( raw [ i ] * 0.9 , - 1.0 , 1.0 ) ": 1,
-    "0x00 | out . append_array ( PackedByteArray ( [ 0x1A , 0x00 , 0x0A , 0x01 , 0x2": 1,
     "0x0006 | out . psg . noise_taps = 0x0006": 1,
-    "0x01 | out . append_array ( PackedByteArray ( [ 0x1A , 0x00 , 0x0A , 0x01 , 0x2": 1,
-    "0x01 | writes . append ( PackedInt32Array ( [ 0 , 0x01 , 0x20 ] ) )": 1,
     "0x0A | out . append_array ( PackedByteArray ( [ 0x1A , 0x00 , 0x0A , 0x01 , 0x2": 1,
     "0x11 | out . append_array ( PackedByteArray ( [ 0x1A , 0x00 , 0x0A , 0x01 , 0x2": 1,
     "0x1A | out . append ( 0x1A )": 1,
@@ -4709,7 +4670,6 @@
     "9ec36f993262": 1
    },
    "magic-number": {
-    "0x00 | header . encode_u32 ( 0x00 , 0x206D6756 )": 1,
     "0x04 | header . encode_u32 ( 0x04 , 0x100 + data . size ( ) - 4 )": 1,
     "0x04 | header . encode_u32 ( 0x04 , header . size ( ) - 4 )": 1,
     "0x08 | header . encode_u32 ( 0x08 , 0x150 )": 1,

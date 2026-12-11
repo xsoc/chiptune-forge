@@ -1,26 +1,9 @@
 #!/usr/bin/env python3
-"""Mechanical checks for the review rubric (docs/review-rubric.md).
+"""Mechanical checks for the review rubric.
 
-Rules checked here:
-  magic-number    rule 10: numeric literals inside function bodies must be
-                  named constants. 0, 1, 2 and 0.5 are allowed, and so is
-                  any literal on a `const` line. Tests are exempt, since
-                  their literals are expected values.
-  comment         rule 11: inside function bodies only flag comments are
-                  allowed. Comments outside function bodies are headers.
-  flag-issue      rule 12: a TODO/FIXME/HACK/XXX/BUG flag must cite an issue,
-                  e.g. "# TODO(#42): ..." or a URL.
-  duplicate       rule 6: the same run of WINDOW non-trivial code lines must
-                  not appear twice (whitespace and comments ignored).
-
-Existing violations are listed in baseline.json, keyed by content rather
-than line number, so moving code does not disturb them. A violation not in
-the baseline fails the run. A baseline entry that no longer matches also
-fails the run, so the baseline only ever shrinks: rerun with
---update-baseline to drop fixed entries. --accept-new also adds the current
-violations; use it only when the review agrees they are acceptable.
-
-Standard library only, so it runs anywhere python3 does.
+docs/review-rubric.md ("The lint") lists the checks, what each flags, and
+how the baseline works. Standard library only, so it runs anywhere python3
+does.
 """
 
 from __future__ import annotations
@@ -28,6 +11,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import re
 import subprocess
 import sys
@@ -37,16 +21,19 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 BASELINE = Path(__file__).resolve().with_name("baseline.json")
+BASELINE_IN_REPO = "tools/lint/baseline.json"
+GROWTH_OPT_IN_ENV = "REVIEW_LINT_ALLOW_BASELINE_GROWTH"
+SHOWN_ENTRIES = 20
 
-ALLOWED_NUMBERS = {"0", "1", "2", "0.0", "1.0", "2.0", "0.5", "0.", "1.", "2."}
+ALLOWED_NUMBERS = {0, 1, 2, 0.5}
 MAGIC_EXEMPT_DIRS = ("tests/",)
 WINDOW = 6
 DIGEST_CHARS = 12
 KEY_CHARS = 72
 TRIVIAL_LINES = {"pass", "else:", "return", "break", "continue", ")", "]", "}", "),", "],", "},"}
-FLAG_RE = re.compile(r"^#+\s*(TODO|FIXME|HACK|XXX|BUG)\b")
+FLAG_RE = re.compile(r"^#+\s*(TODO|FIXME|HACK|XXX|BUG)\b", re.IGNORECASE)
 FLAG_ISSUE_RE = re.compile(r"\(#\d+\)|https?://")
-PRAGMA_RE = re.compile(r"^#\s*(region\b|endregion\b|gdlint:|!)")
+PRAGMA_RE = re.compile(r"^#\s*(region\b|endregion\b|!)")
 NUMBER_RE = re.compile(
     r"0[xX][0-9a-fA-F_]+|0[bB][01_]+|"
     r"(?:\d[\d_]*\.?[\d_]*|\.\d[\d_]*)(?:[eE][+-]?\d+)?"
@@ -181,6 +168,13 @@ def body_ranges(lines: list[LogicalLine]) -> list[tuple[int, int, int]]:
     return ranges
 
 
+def number_value(text: str) -> float:
+    digits = text.replace("_", "")
+    if digits[:2].lower() in ("0x", "0b"):
+        return int(digits, 0)
+    return float(digits)
+
+
 def check_magic(path: str, lines: list[LogicalLine]) -> list[Violation]:
     if path.startswith(MAGIC_EXEMPT_DIRS):
         return []
@@ -189,7 +183,7 @@ def check_magic(path: str, lines: list[LogicalLine]) -> list[Violation]:
         if not ll.in_func or ll.tokens[0].text == "const":
             continue
         for tok in ll.tokens:
-            if tok.kind == "num" and tok.text.replace("_", "") not in ALLOWED_NUMBERS:
+            if tok.kind == "num" and number_value(tok.text) not in ALLOWED_NUMBERS:
                 found.append(Violation(
                     path, tok.line, "magic-number", f"{tok.text} | {ll.text[:KEY_CHARS]}",
                     f"inline number {tok.text}: name it as a constant",
@@ -287,16 +281,56 @@ def count(violations: list[Violation]) -> Counter:
     return Counter((v.path, v.rule, v.key) for v in violations)
 
 
-def load_baseline() -> Counter:
-    if not BASELINE.exists():
+def parse_baseline(text: str | None) -> Counter:
+    if not text:
         return Counter()
-    data = json.loads(BASELINE.read_text(encoding="utf-8"))
+    data = json.loads(text)
     return Counter({
         (path, rule, key): n
         for path, rules in data["entries"].items()
         for rule, keys in rules.items()
         for key, n in keys.items()
     })
+
+
+def load_baseline() -> Counter:
+    return parse_baseline(BASELINE.read_text(encoding="utf-8") if BASELINE.exists() else None)
+
+
+def baseline_at(ref: str) -> str | None:
+    """The baseline file as committed at a git ref, or None if it has none."""
+    out = subprocess.run(["git", "show", f"{ref}:{BASELINE_IN_REPO}"], cwd=ROOT, capture_output=True, text=True)
+    return out.stdout if out.returncode == 0 else None
+
+
+def growth(base: Counter, head: Counter) -> Counter:
+    """Entries the head baseline has beyond the base: new keys or higher counts."""
+    return +(head - base)
+
+
+def check_growth(base: Counter, head: Counter, allowed: bool) -> tuple[bool, list[str]]:
+    grown = growth(base, head)
+    if not grown:
+        return True, [f"baseline growth: none ({sum(head.values())} entries, base had {sum(base.values())})"]
+    lines = [f"{path}: {rule}: +{n}: {key}" for (path, rule, key), n in sorted(grown.items())[:SHOWN_ENTRIES]]
+    if len(grown) > SHOWN_ENTRIES:
+        lines.append(f"... and {len(grown) - SHOWN_ENTRIES} more keys")
+    total = sum(grown.values())
+    if allowed:
+        return True, lines + [f"baseline growth: {total} entries added, ALLOWED by the baseline-growth opt-in"]
+    return False, lines + [
+        f"baseline growth: {total} entries added to {BASELINE_IN_REPO}. Fix the violations instead,",
+        "or, if the review agrees they are acceptable, add the baseline-growth label to the pull request.",
+    ]
+
+
+def accepted(new: list[Violation], spots: list[str]) -> Counter:
+    """The new violations at the named path:line spots, ready to add to the baseline."""
+    wanted = set(spots)
+    unknown = wanted - {f"{v.path}:{v.line}" for v in new}
+    if unknown:
+        raise SystemExit(f"no new violation at: {', '.join(sorted(unknown))}")
+    return count([v for v in new if f"{v.path}:{v.line}" in wanted])
 
 
 def save_baseline(counts: Counter) -> None:
@@ -324,9 +358,18 @@ def compare(violations: list[Violation], baseline: Counter) -> tuple[list[Violat
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--update-baseline", action="store_true", help="drop fixed entries from the baseline")
-    parser.add_argument("--accept-new", action="store_true", help="with --update-baseline, also add new violations")
+    parser.add_argument("--accept-new", nargs="+", metavar="PATH:LINE", default=[],
+                        help="with --update-baseline, also add the new violations at these spots")
+    parser.add_argument("--check-growth", metavar="REF",
+                        help=f"fail if the baseline has entries the one at REF lacks, unless {GROWTH_OPT_IN_ENV}=1")
     parser.add_argument("--all", action="store_true", help="list every violation, baselined or not")
     args = parser.parse_args(argv)
+
+    if args.check_growth:
+        ok, lines = check_growth(parse_baseline(baseline_at(args.check_growth)), load_baseline(),
+                                 os.environ.get(GROWTH_OPT_IN_ENV) == "1")
+        print("\n".join(lines))
+        return 0 if ok else 1
 
     violations = collect(gd_files())
     baseline = load_baseline()
@@ -339,18 +382,18 @@ def main(argv: list[str]) -> int:
         return 0
     if args.update_baseline:
         current = count(violations)
-        kept = current if args.accept_new else Counter({k: min(n, baseline[k]) for k, n in current.items()})
+        kept = Counter({k: min(n, baseline[k]) for k, n in current.items()}) + accepted(new, args.accept_new)
         save_baseline(kept)
-        print(f"baseline: {sum(kept.values())} entries ({sum(stale.values())} dropped"
-              f"{f', {len(new)} added' if args.accept_new else ''})")
-        return 0 if args.accept_new or not new else 1
+        added = sum(kept.values()) - sum(baseline.values()) + sum(stale.values())
+        print(f"baseline: {sum(kept.values())} entries ({sum(stale.values())} dropped, {added} added)")
+        return 0 if added == len(new) else 1
 
     for v in new:
         print(f"{v.path}:{v.line}: {v.rule}: {v.message}")
     for (path, rule, key), n in sorted(stale.items()):
-        print(f"{path}: {rule}: baseline entry fixed ({n}x): {key[:80]}")
+        print(f"{path}: {rule}: baseline entry no longer matches, fixed or edited ({n}x): {key[:KEY_CHARS]}")
     if stale:
-        print("Some baselined violations are gone. Run tools/lint/review_lint.py --update-baseline to shrink it.")
+        print("If those were fixed, run tools/lint/review_lint.py --update-baseline to shrink the baseline.")
     if new or stale:
         print(f"review lint: {len(new)} new violations, {sum(stale.values())} stale baseline entries")
         return 1

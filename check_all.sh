@@ -6,6 +6,11 @@
 #   ./check_all.sh --lint      lint only (no Godot needed)
 #   GODOT=/path/to/godot ./check_all.sh
 #
+# The lint baseline may not grow compared with LINT_BASE (default
+# origin/main, when that ref exists; set LINT_BASE= to skip). CI sets
+# REVIEW_LINT_ALLOW_BASELINE_GROWTH=1 only on a pull request labelled
+# baseline-growth.
+#
 # Godot runs headless with the dummy audio driver, so it never opens a
 # window, takes focus or makes a sound.
 set -euo pipefail
@@ -18,6 +23,14 @@ python3 -m unittest discover -s tools/lint -p 'test_*.py'
 
 echo "== Review lint"
 python3 tools/lint/review_lint.py
+
+LINT_BASE="${LINT_BASE-origin/main}"
+if [[ -n "$LINT_BASE" ]] && git rev-parse --verify -q "$LINT_BASE" > /dev/null; then
+	echo "== Lint baseline growth against $LINT_BASE"
+	python3 tools/lint/review_lint.py --check-growth "$LINT_BASE"
+else
+	echo "== Lint baseline growth: skipped (no base ref '${LINT_BASE}')"
+fi
 
 if [[ "${1:-}" == "--lint" ]]; then
 	exit 0

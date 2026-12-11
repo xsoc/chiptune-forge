@@ -11,8 +11,8 @@ advance what passes.
   breaks the rule.
 - Each finding is graded:
   - **blocker**: breaks a rule in a way that must be fixed before merging.
-  - **should-fix**: a real problem that is worth fixing, but not in this pull
-    request. Open an issue for it.
+  - **should-fix**: a real problem worth fixing. It does not fail the pull
+    request.
   - **nit**: taste or polish. Never triggers another review round.
 - Only blockers fail a pull request. A pull request passes when the judge
   upholds no blockers and CI, including `./check_all.sh`, is green.
@@ -27,7 +27,8 @@ advance what passes.
 3. Edge cases and error paths are handled explicitly.
 4. Every state machine matches its TLA+ model, and the model checks clean.
    This applies only where a state machine exists (see
-   [State machines](#state-machines)).
+   [State machines](#state-machines)). How it applies to a machine that has
+   no model yet is pending the project owner's decision.
 
 ### Design
 
@@ -76,6 +77,10 @@ advance what passes.
    owner with a short summary of the disagreement, instead of another round.
 5. Merge only on PASS with CI green.
 
+A weekly audit outside the repo counts rounds per pull request, findings by
+grade, escalations and findings the judge rejected, to measure how well
+this process works.
+
 ## The lint
 
 `tools/lint/review_lint.py` checks the mechanical rules. `./check_all.sh`
@@ -83,26 +88,33 @@ runs it, and so does CI. It uses only the Python standard library.
 
 | Check | Rule | What it flags |
 |---|---|---|
-| `magic-number` | 10 | A number inside a function body, other than 0, 1, 2 or 0.5, that is not on a `const` line. Class-level declarations and default arguments are named, so they pass. `tests/` is exempt, since its numbers are expected values. |
+| `magic-number` | 10 | A number inside a function body, other than 0, 1, 2 or 0.5 in any spelling, that is not on a `const` line. Class-level declarations and default arguments are named, so they pass. The lint skips `tests/`, because most numbers there are expected values; reviewers still apply rule 10 by eye to tunables in tests, such as thresholds and block counts. |
 | `comment` | 11 | Any comment inside a function body that is not a flag or a `#region`. Comments outside function bodies are headers. |
-| `flag-issue` | 12 | A `TODO`, `FIXME`, `HACK`, `XXX` or `BUG` without an issue, such as `# TODO(#42): split this`, or a URL. |
+| `flag-issue` | 12 | A `TODO`, `FIXME`, `HACK`, `XXX` or `BUG`, in any case, without an issue, such as `# TODO(#42): split this`, or a URL. |
 | `duplicate` | 6 | The same run of 6 non-trivial lines in two function bodies, ignoring whitespace and comments. |
 
 Code that was written before the rubric has its violations listed in
 `tools/lint/baseline.json`, keyed by content rather than line number. The
 lint fails on any violation not in the baseline. It also fails when a
-baselined violation has been fixed, so the baseline only shrinks: run
+baselined entry no longer matches (fixed, or edited): if it was fixed, run
 `python3 tools/lint/review_lint.py --update-baseline` and commit the smaller
-file. `--accept-new` adds violations to the baseline; use it only when the
-review agrees, and say so in the pull request. `--all` lists every
+file. `--update-baseline` never adds anything. `--all` lists every
 violation, baselined or not.
+
+The baseline only shrinks. `check_all.sh` fails when `baseline.json` has
+any entry, or any higher count, than the one on the base branch
+(`origin/main` by default; CI uses the pull request's base). The one way
+past this is visible: when the review agrees a new violation is
+acceptable, the author adds just that one with
+`--update-baseline --accept-new path/to/file.gd:LINE`, and the pull request
+carries the `baseline-growth` label, which CI reads.
 
 The lint cannot judge a comment above a declaration, or code that repeats
 an idea in different words. Reviewers still check rules 6, 10 and 11 by eye.
 
 ## State machines
 
-Rule 4 applies to these. None has a TLA+ model yet; each is a follow-up.
+These are the state machines rule 4 covers. None has a TLA+ model yet.
 
 | State machine | Where | Notes |
 |---|---|---|

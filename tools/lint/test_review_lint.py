@@ -1,13 +1,18 @@
 """Tests for review_lint.py. Run: python3 -m unittest discover -s tools/lint"""
 
+import io
 import sys
+import tempfile
 import unittest
 from collections import Counter
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import review_lint as rl  # noqa: E402
+
+REAL_COLLECT = rl.collect
 
 
 def rules(src: str, path: str = "scripts/a.gd") -> list[tuple[int, str]]:
@@ -35,6 +40,9 @@ class MagicNumberTest(unittest.TestCase):
         src = "func f() -> Array:\n\treturn [\n\t\t0x3F,\n\t]\n"
         self.assertEqual(rules(src), [(3, "magic-number")])
 
+    def test_allowed_values_pass_in_any_spelling(self):
+        self.assertEqual(rules("func f() -> int:\n\treturn 0x00 + 0b1 + 1_0 * 0\n"), [(2, "magic-number")])
+
     def test_tests_are_exempt(self):
         self.assertEqual(rules("func t() -> void:\n\tassert(f() == 440)\n", "tests/test_a.gd"), [])
 
@@ -58,6 +66,12 @@ class CommentTest(unittest.TestCase):
     def test_flag_with_issue_passes_and_without_fails(self):
         src = "func f() -> void:\n\t# TODO(#12): split\n\t# FIXME later\n\tpass\n"
         self.assertEqual(rules(src), [(3, "flag-issue")])
+
+    def test_lowercase_flag_without_issue_fails(self):
+        self.assertEqual(rules("# todo: later\nextends Node\n"), [(1, "flag-issue")])
+
+    def test_old_gdlint_pragma_is_an_ordinary_comment(self):
+        self.assertEqual(rules("func f() -> void:\n\t# gdlint: why this is fine\n\tpass\n"), [(2, "comment")])
 
     def test_regions_pass(self):
         self.assertEqual(rules("func f() -> void:\n\t#region Setup\n\tpass\n\t#endregion\n"), [])
@@ -114,6 +128,73 @@ class BaselineTest(unittest.TestCase):
         new, stale = rl.compare([moved, v], Counter({("a.gd", "comment", "# x"): 1}))
         self.assertEqual(len(new), 1)
         self.assertFalse(stale)
+
+
+class GrowthTest(unittest.TestCase):
+    A = ("a.gd", "comment", "# x")
+    B = ("a.gd", "comment", "# y")
+
+    def test_shrinking_or_equal_baseline_passes(self):
+        ok, _ = rl.check_growth(Counter({self.A: 2, self.B: 1}), Counter({self.A: 1}), allowed=False)
+        self.assertTrue(ok)
+
+    def test_new_key_or_higher_count_fails_without_opt_in(self):
+        for head in (Counter({self.A: 1, self.B: 1}), Counter({self.A: 2})):
+            ok, lines = rl.check_growth(Counter({self.A: 1}), head, allowed=False)
+            self.assertFalse(ok)
+            self.assertIn("baseline-growth", lines[-1])
+
+    def test_fix_elsewhere_does_not_pay_for_growth(self):
+        ok, _ = rl.check_growth(Counter({self.A: 2}), Counter({self.A: 1, self.B: 1}), allowed=False)
+        self.assertFalse(ok)
+
+    def test_opt_in_allows_growth_and_says_so(self):
+        ok, lines = rl.check_growth(Counter(), Counter({self.A: 1}), allowed=True)
+        self.assertTrue(ok)
+        self.assertIn("ALLOWED", lines[-1])
+
+    def test_missing_base_file_counts_everything_as_growth(self):
+        self.assertEqual(rl.growth(rl.parse_baseline(None), Counter({self.A: 3})), Counter({self.A: 3}))
+
+
+class UpdateBaselineTest(unittest.TestCase):
+    """Runs main() --update-baseline against a temporary baseline file."""
+
+    OLD = "func f() -> void:\n\t# old\n\tpass\n"
+    NEW = "func f() -> void:\n\t# old\n\t# new one\n\tvar sneaky := 3.14159\n"
+
+    def run_main(self, src: str, *argv: str) -> int:
+        with mock.patch.object(rl, "gd_files", return_value=["scripts/a.gd"]), \
+                mock.patch.object(rl, "collect", side_effect=lambda paths: REAL_COLLECT(paths, {paths[0]: src})), \
+                mock.patch("sys.stdout", new_callable=io.StringIO):
+            return rl.main(list(argv))
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        patcher = mock.patch.object(rl, "BASELINE", Path(tmp.name) / "baseline.json")
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.assertEqual(self.run_main(self.OLD, "--update-baseline", "--accept-new", "scripts/a.gd:2"), 0)
+
+    def test_update_never_adds_new_violations(self):
+        self.assertEqual(self.run_main(self.NEW, "--update-baseline"), 1)
+        self.assertEqual(sum(rl.load_baseline().values()), 1)
+        self.assertEqual(self.run_main(self.NEW), 1)
+
+    def test_accept_new_adds_only_the_named_spot(self):
+        self.assertEqual(self.run_main(self.NEW, "--update-baseline", "--accept-new", "scripts/a.gd:3"), 1)
+        self.assertEqual(set(k[2] for k in rl.load_baseline()), {"# old", "# new one"})
+        self.assertEqual(self.run_main(self.NEW), 1)
+
+    def test_accept_new_rejects_a_spot_with_no_new_violation(self):
+        with self.assertRaises(SystemExit):
+            self.run_main(self.NEW, "--update-baseline", "--accept-new", "scripts/a.gd:1")
+
+    def test_fixed_entries_are_dropped(self):
+        self.assertEqual(self.run_main("func f() -> void:\n\tpass\n"), 1)
+        self.assertEqual(self.run_main("func f() -> void:\n\tpass\n", "--update-baseline"), 0)
+        self.assertEqual(rl.load_baseline(), Counter())
 
 
 if __name__ == "__main__":
