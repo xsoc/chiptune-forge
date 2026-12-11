@@ -30,6 +30,16 @@ Thanks for helping. Issues and pull requests are welcome.
 
 ## Running the tests
 
+Run every check a pull request must pass, the same way CI does:
+
+```sh
+./check_all.sh          # review lint, its tests, and the Godot tests
+./check_all.sh --lint   # lint only, no Godot needed
+```
+
+Set `GODOT=/path/to/godot` if Godot is not on your `PATH`. To run only the
+Godot tests:
+
 ```sh
 godot --headless --path . --import
 godot --headless --path . -s tests/run_tests.gd
@@ -38,6 +48,13 @@ godot --headless --path . -s tests/run_tests.gd
 Pass a name to run some of them: `-s tests/run_tests.gd -- test_sfx`.
 When a change to generated output is intended, rewrite the golden files with
 `-- --update-golden`, check the diff, and commit them.
+
+## Reviews
+
+Every pull request is reviewed against
+[docs/review-rubric.md](docs/review-rubric.md). The lint in `check_all.sh`
+checks its mechanical rules; the rubric's "The lint" section says what it
+flags and how its baseline works.
 
 ## Checking layouts
 

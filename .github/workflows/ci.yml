@@ -6,6 +6,8 @@ on:
     # Pushing a tag like v0.1.0 also publishes a GitHub Release.
     tags: ['v*']
   pull_request:
+    # labeled/unlabeled rerun CI when the baseline-growth label changes.
+    types: [opened, synchronize, reopened, labeled, unlabeled]
   workflow_dispatch:
 
 env:
@@ -18,18 +20,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-godot
-      - name: Import
-        run: godot --headless --path . --import < /dev/null
-      - name: Run tests
-        run: |
-          godot --headless --path . -s tests/run_tests.gd < /dev/null 2>&1 | tee test.log
-          status=${PIPESTATUS[0]}
-          if grep -q "SCRIPT ERROR" test.log; then
-            echo "Script errors during the test run"
-            exit 1
-          fi
-          exit $status
-        shell: bash
+      - name: Fetch the base branch for the lint baseline check
+        if: github.event_name == 'pull_request'
+        run: git fetch --depth=1 origin "+refs/heads/${{ github.base_ref }}:refs/remotes/origin/${{ github.base_ref }}"
+      - name: Lint, lint tests and Godot tests (check_all.sh)
+        run: ./check_all.sh
+        env:
+          LINT_BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}
+          REVIEW_LINT_ALLOW_BASELINE_GROWTH: ${{ contains(github.event.pull_request.labels.*.name, 'baseline-growth') && '1' || '' }}
 
   adaptive:
     name: Adaptive state tables run the same in C
