@@ -1,0 +1,74 @@
+name: Set up Godot
+description: >
+  Installs the official Godot editor for Linux (version from the workflow's
+  GODOT_VERSION) and puts `godot` on the PATH. Optionally adds the export
+  templates and Android export settings.
+inputs:
+  templates:
+    description: Also install the export templates.
+    default: 'false'
+  android:
+    description: >
+      Also point Godot at the runner's Android SDK and JDK 17 and sign debug
+      builds with the debug.keystore next to this file. Needs templates.
+    default: 'false'
+runs:
+  using: composite
+  steps:
+    - name: Install Godot ${{ env.GODOT_VERSION }}
+      shell: bash
+      env:
+        TEMPLATES: ${{ inputs.templates }}
+      run: |
+        set -euo pipefail
+        : "${GODOT_VERSION:?Set GODOT_VERSION in the workflow env}"
+        dir="$RUNNER_TEMP/godot"
+        editor="Godot_v${GODOT_VERSION}-stable_linux.x86_64"
+        templates="Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
+        files=("$editor.zip")
+        if [ "$TEMPLATES" = true ]; then files+=("$templates"); fi
+        mkdir -p "$dir"
+        cd "$dir"
+        for f in SHA512-SUMS.txt "${files[@]}"; do
+          curl -sSfLO "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/$f"
+        done
+        for f in "${files[@]}"; do
+          grep -F "  $f" SHA512-SUMS.txt || exit 1
+        done | sha512sum -c -
+        unzip -q -o "$editor.zip"
+        mv "$editor" godot
+        echo "$dir" >> "$GITHUB_PATH"
+        ./godot --version < /dev/null
+        if [ "$TEMPLATES" = true ]; then
+          dest="$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
+          mkdir -p "$dest"
+          unzip -q -j -o "$templates" 'templates/*' -d "$dest"
+          test "$(cat "$dest/version.txt")" = "${GODOT_VERSION}.stable"
+        fi
+        rm -f "$editor.zip" "$templates"
+    # Android SDK, JDK and debug keystore, in the editor settings file.
+    - name: Android export settings
+      if: inputs.android == 'true'
+      shell: bash
+      env:
+        TEMPLATES: ${{ inputs.templates }}
+      run: |
+        set -euo pipefail
+        if [ "$TEMPLATES" != true ]; then
+          echo "::error::setup-godot: android needs templates: 'true'"
+          exit 1
+        fi
+        : "${ANDROID_HOME:?The runner has no Android SDK}"
+        : "${JAVA_HOME_17_X64:?The runner has no JDK 17}"
+        minor="$(echo "$GODOT_VERSION" | cut -d. -f1,2)"
+        mkdir -p "$HOME/.config/godot"
+        cat > "$HOME/.config/godot/editor_settings-${minor}.tres" <<SETTINGS
+        [gd_resource type="EditorSettings" format=3]
+
+        [resource]
+        export/android/java_sdk_path = "$JAVA_HOME_17_X64"
+        export/android/android_sdk_path = "$ANDROID_HOME"
+        export/android/debug_keystore = "$GITHUB_ACTION_PATH/debug.keystore"
+        export/android/debug_keystore_user = "androiddebugkey"
+        export/android/debug_keystore_pass = "android"
+        SETTINGS

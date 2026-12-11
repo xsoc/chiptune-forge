@@ -11,11 +11,9 @@ extends RefCounted
 var chips: Array[Opl] = []
 var layout: Array = []
 var dual := false
-## Per-voice gain for previews, in [member OplSong.layout] order.
-var channel_gain := PackedFloat32Array():
-	set(value):
-		channel_gain = value
-		_apply_gains()
+## Per-voice gain for previews, in [member OplSong.layout] order. Callers
+## write single entries; [method render] maps them onto the chips' channels.
+var channel_gain := PackedFloat32Array()
 
 var _left := PackedFloat32Array()
 var _right := PackedFloat32Array()
@@ -34,7 +32,6 @@ func _init(song: OplSong, rate := 44100.0) -> void:
 func reset() -> void:
 	for c in chips:
 		c.reset()
-	_apply_gains()
 
 
 ## Writes a register: [param bank] is the chip on the Sound Blaster Pro and
@@ -44,11 +41,6 @@ func write(bank: int, reg: int, value: int) -> void:
 		chips[bank & 1].write(0, reg, value)
 	else:
 		chips[0].write(bank, reg, value)
-
-
-func set_gain(channel: int, gain: float) -> void:
-	channel_gain[channel] = gain
-	_apply_gains()
 
 
 func _apply_gains() -> void:
@@ -68,6 +60,7 @@ func _apply_gains() -> void:
 
 
 func render(out: PackedFloat32Array, offset: int, count: int) -> void:
+	_apply_gains()
 	if _left.size() < count:
 		_left.resize(count)
 		_right.resize(count)

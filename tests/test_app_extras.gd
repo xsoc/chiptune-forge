@@ -1,11 +1,12 @@
 extends "res://tests/test_case.gd"
-## The About screen's licence list, Surprise me, and 48 kHz exports.
+## The About screen's licence list, Surprise me, 48 kHz exports and the
+## full screen shortcut.
 
 
 func test_about_lists_every_third_party_row() -> void:
 	var markdown := FileAccess.get_file_as_string("res://THIRD_PARTY.md")
 	var text := AboutDialog.notices_bbcode(markdown)
-	check(text.contains("[b]Godot Engine 4.5[/b]: MIT"), "Godot row")
+	check(text.contains("[b]Godot Engine 4.8[/b]: MIT"), "Godot row")
 	check(text.contains("OPL2 and OPL3"), "the DOS PC rows")
 	var rows := 0
 	for line in markdown.split("\n"):
@@ -19,6 +20,22 @@ func test_about_dialog_builds() -> void:
 	var dialog: AboutDialog = load("res://scenes/components/about_dialog.tscn").instantiate()
 	check(dialog.get_node("%Notices") is RichTextLabel)
 	dialog.free()
+
+
+func test_full_screen_shortcut() -> void:
+	check(ProjectSettings.get_setting("display/window/size/enable_toggle_fullscreen_shortcut", false), "shortcut enabled")
+	var alt_enter := InputEventKey.new()
+	alt_enter.keycode = KEY_ENTER
+	alt_enter.alt_pressed = true
+	alt_enter.pressed = true
+	check(alt_enter.is_action_pressed("ui_toggle_fullscreen", false, true), "Alt+Enter toggles full screen")
+	if OS.has_feature("macos"):
+		var cmd_f := InputEventKey.new()
+		cmd_f.keycode = KEY_F
+		cmd_f.ctrl_pressed = true
+		cmd_f.meta_pressed = true
+		cmd_f.pressed = true
+		check(cmd_f.is_action_pressed("ui_toggle_fullscreen", false, true), "Ctrl+Cmd+F toggles full screen on macOS")
 
 
 func test_surprise_pairs_suit_each_other() -> void:

@@ -12,11 +12,9 @@ const PSG_MIX := 0.6
 var fm: Ym2612
 var psg: SmsPsg
 ## Per-channel gain for previews, in [MdSong] channel order (FM 1 to 6,
-## then the PSG's four).
-var channel_gain := PackedFloat32Array([1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]):
-	set(value):
-		channel_gain = value
-		_apply_gains()
+## then the PSG's four). Callers write single entries; [method render]
+## passes them on to the two chips.
+var channel_gain := PackedFloat32Array([1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0])
 
 var _psg_buffer := PackedFloat32Array()
 
@@ -39,13 +37,6 @@ func psg_write(value: int) -> void:
 	psg.write(value)
 
 
-## Sets one channel's preview gain. The gain array is copied on read in
-## GDScript, so callers use this rather than writing into it.
-func set_gain(channel: int, gain: float) -> void:
-	channel_gain[channel] = gain
-	_apply_gains()
-
-
 func _apply_gains() -> void:
 	for c in 6:
 		fm.channel_gain[c] = channel_gain[c]
@@ -54,6 +45,7 @@ func _apply_gains() -> void:
 
 
 func render(out: PackedFloat32Array, offset: int, count: int) -> void:
+	_apply_gains()
 	if _psg_buffer.size() < count:
 		_psg_buffer.resize(count)
 	psg.render(_psg_buffer, 0, count)

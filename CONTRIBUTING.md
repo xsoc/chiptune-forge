@@ -59,7 +59,7 @@ import the images or ship them in exports.
 
 ## Building
 
-Install the Godot 4.5.1 export templates, then:
+Install the Godot 4.8 export templates, then:
 
 ```sh
 godot --headless --path . --export-release "Web" build/web/index.html

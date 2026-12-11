@@ -31,9 +31,6 @@ class Recorder:
 	func reset() -> void:
 		pass
 
-	func set_gain(_channel: int, _gain: float) -> void:
-		pass
-
 
 ## Plays [param song] once through and returns {frames: the writes of each
 ## frame, as [bank, register, value], loop_frame: the frame the loop

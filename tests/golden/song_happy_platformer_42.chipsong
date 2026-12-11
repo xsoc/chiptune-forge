@@ -26,9 +26,7 @@
 			"outro": true,
 			"loop": true,
 			"seed": "42",
-			"variations": {
-
-			}
+			"variations": {}
 		},
 		"key": "F# Major",
 		"form": "verse_chorus",

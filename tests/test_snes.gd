@@ -231,14 +231,7 @@ func test_muted_channels_are_silent() -> void:
 	var song := _song()
 	var snes := SnesArranger.arrange(song)
 	var seq := SnesSequencer.new(snes, 22050, song.data["channels"].size())
-	for c in song.data["channels"].size():
-		seq.set_channel_muted(c, true)
-	seq.seek_step(0)
-	var peak := 0.0
-	for i in 10:
-		for f in seq.render(2048):
-			peak = maxf(peak, absf(f.x))
-	check(peak < 0.02, "silent when every part is muted (peak %s)" % peak)
+	check_silent_when_muted(seq, song.data["channels"].size(), 10)
 
 
 ## Reads a module back: header fields, orders, and every pattern's cells.
