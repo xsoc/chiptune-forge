@@ -31,8 +31,23 @@ WINDOW = 6
 DIGEST_CHARS = 12
 KEY_CHARS = 72
 TRIVIAL_LINES = {"pass", "else:", "return", "break", "continue", ")", "]", "}", "),", "],", "},"}
-FLAG_RE = re.compile(r"^#+\s*(TODO|FIXME|HACK|XXX|BUG)\b", re.IGNORECASE)
-FLAG_ISSUE_RE = re.compile(r"\(#\d+\)|https?://")
+FLAG_RE = re.compile(r"^#+\s*(TODO|FIXME|XXX|BUG)\b", re.IGNORECASE)
+FLAG_ISSUE_RE = re.compile(r"\((#\d+|roadmap:\s*[^)\s][^)]*)\)|https?://", re.IGNORECASE)
+LINK_RE = re.compile(
+    r"\(#\d+\)|\b(issue|bug|PR)\s*#\d+\b|https?://\S*(issues?|bugs?|pull|show_bug|tickets?)\b",
+    re.IGNORECASE,
+)
+HACK_RE = re.compile(r"\b(hacks?|hacky|hacked|kludges?|kludgy|bodges?|bodged|band-?aids?)\b", re.IGNORECASE)
+WORKAROUND_RE = re.compile(
+    r"\b(works?[- ]?arounds?|worked around|working around|works? round|worked round|limitations?|"
+    r"upstream (bugs?|issues?)|(godot|engine|library|driver|browser) bugs?|"
+    r"temporary (fix|workaround|solution)|temporarily|for now|until .{0,40}\bfixed)\b",
+    re.IGNORECASE,
+)
+CODE_COMMENT_RE = re.compile(
+    r"^(if|elif|for|while|match|func)\b.*:$|^(else|pass)\s*:?$|^(var|const)\s+\w+\s*(:|=)|"
+    r":=|^return(\s+\S*[\W\d]\S*)?$|^[A-Za-z_][\w.]*\(.*\)$"
+)
 PRAGMA_RE = re.compile(r"^#\s*(region\b|endregion\b|!)")
 NUMBER_RE = re.compile(
     r"0[xX][0-9a-fA-F_]+|0[bB][01_]+|"
@@ -156,18 +171,6 @@ def logical_lines(src: str) -> tuple[list[LogicalLine], list[Token]]:
     return lines, comments
 
 
-def body_ranges(lines: list[LogicalLine]) -> list[tuple[int, int, int]]:
-    """(first line, last line, function indent) of every function body, so a
-    comment counts as inside when it sits there indented deeper than `func`."""
-    ranges = []
-    for k, ll in enumerate(lines):
-        if ll.in_func or not k + 1 < len(lines) or not lines[k + 1].in_func:
-            continue
-        end = next((m.first - 1 for m in lines[k + 1:] if m.indent <= ll.indent), sys.maxsize)
-        ranges.append((ll.tokens[-1].line + 1, end, ll.indent))
-    return ranges
-
-
 def number_value(text: str) -> float:
     digits = text.replace("_", "")
     if digits[:2].lower() in ("0x", "0b"):
@@ -191,24 +194,36 @@ def check_magic(path: str, lines: list[LogicalLine]) -> list[Violation]:
     return found
 
 
-def check_comments(path: str, src: str, lines: list[LogicalLine], comments: list[Token]) -> list[Violation]:
-    physical = src.split("\n")
-    ranges = body_ranges(lines)
+def comment_body(text: str) -> str:
+    """The comment without its leading hashes, so `## #12` reads as a link and `#` itself does not."""
+    return text.lstrip("#")
+
+
+def is_commented_code(text: str) -> bool:
+    """A plain `#` comment that reads as a GDScript statement. `##` doc comments may show code examples."""
+    return not text.startswith("##") and bool(CODE_COMMENT_RE.search(comment_body(text).strip()))
+
+
+def check_comments(path: str, comments: list[Token]) -> list[Violation]:
     found = []
     for tok in comments:
         text = tok.text
+        body = comment_body(text)
         if PRAGMA_RE.match(text):
             continue
-        if FLAG_RE.match(text):
-            if not FLAG_ISSUE_RE.search(text):
+        if HACK_RE.search(body):
+            found.append(Violation(path, tok.line, "hack", text,
+                                   "comment describes a hack: fix the root cause instead"))
+        elif FLAG_RE.match(text):
+            if not FLAG_ISSUE_RE.search(body):
                 found.append(Violation(path, tok.line, "flag-issue", text,
-                                       "flag comment must cite an issue: TODO(#123)"))
-            continue
-        raw = physical[tok.line - 1]
-        column = len(raw) - len(raw.lstrip("\t "))
-        if any(a <= tok.line <= b and column > indent for a, b, indent in ranges):
-            found.append(Violation(path, tok.line, "comment", text,
-                                   "comment inside a function: make the code say it, or use a flag"))
+                                       "flag must cite an issue or a roadmap item: TODO(#123) or TODO(roadmap: item)"))
+        elif WORKAROUND_RE.search(body) and not LINK_RE.search(body):
+            found.append(Violation(path, tok.line, "workaround-link", text,
+                                   "workaround or limitation must link its issue or upstream bug: (#123) or an issue URL"))
+        elif is_commented_code(text):
+            found.append(Violation(path, tok.line, "commented-code", text,
+                                   "commented-out code: delete it, git keeps the history"))
     return found
 
 
@@ -272,7 +287,7 @@ def collect(paths: list[str], sources: dict[str, str] | None = None) -> list[Vio
         lines, comments = logical_lines(src)
         parsed[path] = lines
         violations += check_magic(path, lines)
-        violations += check_comments(path, src, lines, comments)
+        violations += check_comments(path, comments)
     violations += check_duplicates(parsed)
     return sorted(violations, key=lambda v: (v.path, v.line, v.rule, v.key))
 

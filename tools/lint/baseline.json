@@ -2,22 +2,6 @@
  "version": 1,
  "entries": {
   "addons/chipforge/core/chip_audio.gd": {
-   "comment": {
-    "# MIDI unity note": 1,
-    "# SMPTE format": 1,
-    "# SMPTE offset": 1,
-    "# cue id": 1,
-    "# forward loop": 1,
-    "# fraction": 1,
-    "# inclusive end": 1,
-    "# loop count": 1,
-    "# manufacturer": 1,
-    "# pitch fraction": 1,
-    "# play count, 0 = forever": 1,
-    "# product": 1,
-    "# sample period, ns": 1,
-    "# sampler data": 1
-   },
    "magic-number": {
     "1000000000.0 | out . append_array ( _u32 ( int ( 1000000000.0 / mix_rate ) ) )": 1,
     "16 | out . append_array ( _u16 ( 16 ) )": 1,
@@ -44,31 +28,6 @@
    }
   },
   "addons/chipforge/core/chip_vorbis.gd": {
-   "comment": {
-    "# Codebooks.": 1,
-    "# Draw the curve exactly as the decoder does.": 1,
-    "# Each post's loudest coefficient, in floor table steps (about 0.55 dB).": 1,
-    "# Floors: one floor 1.": 1,
-    "# Mappings: one; stereo is coupled, left as magnitude, right as angle.": 1,
-    "# Modes: one, long blocks.": 1,
-    "# Residues: one type 1.": 1,
-    "# The decoder's inverse MDCT is unscaled; 2/1024 makes the round trip unity.": 1,
-    "# The first packet (which makes no sound) gets a page to itself, so the": 1,
-    "# The floor sits [member precision] below each band's peak, or under the": 1,
-    "# Time domain transforms: one placeholder.": 1,
-    "# Two queues: the sorted leaves, and merged nodes (made in rising order).": 1,
-    "# class 0: one value per partition": 1,
-    "# highest: quantisation noise under it is masked or inaudible.": 1,
-    "# last page is never also the first and decoders trim its end.": 1,
-    "# long blocks: 2048": 1,
-    "# next window long": 1,
-    "# no subclasses": 1,
-    "# not ordered": 1,
-    "# not sparse": 1,
-    "# previous window long": 1,
-    "# short blocks: 256 (never used)": 1,
-    "# spread of a louder neighbour, or at the quiet limits, whichever is": 1
-   },
    "magic-number": {
     "0.02 | weights [ e ] = counts [ e ] + 0.02": 1,
     "0.25 | var a : = - PI * ( j + 0.25 ) / HALF": 1,
@@ -216,17 +175,6 @@
    }
   },
   "addons/chipforge/runtime/chip_engines.gd": {
-   "comment": {
-    "# \"bright\": sine to sawtooth.": 1,
-    "# A first difference keeps only the hiss.": 1,
-    "# A formant that moves from \"oo\" to \"ah\".": 1,
-    "# A saw whose brightness swells, as a player's lips open up.": 1,
-    "# Karplus-Strong at the root pitch.": 1,
-    "# Odd partials that grow strong, for a hollow, ringing tone.": 1,
-    "# Seven detuned saws, smoothed: an ensemble that loops.": 1,
-    "# Sine to a gentle triangle-like odd series.": 1,
-    "# Tine-like: a sine with a quickly fading bell partial.": 1
-   },
    "magic-number": {
     "0.0001 | out [ i ] / = maxf ( peak , 0.0001 )": 1,
     "0.0001 | table [ i ] / = maxf ( peak , 0.0001 )": 1,
@@ -303,10 +251,6 @@
    }
   },
   "addons/chipforge/runtime/chip_music_player.gd": {
-   "comment": {
-    "# A stinger played on its own has finished.": 1,
-    "# Nothing playing: the stinger plays on its own.": 1
-   },
    "magic-number": {
     "0.25 | generator . buffer_length = maxf ( buffer_length , 0.25 ) if OS . has_fe": 2,
     "0.6 | _stinger_left = _stinger . get_length_frames ( ) + int ( rate * 0.6 )": 1,
@@ -316,12 +260,6 @@
    }
   },
   "addons/chipforge/runtime/chip_sfx_synth.gd": {
-   "comment": {
-    "# Short-period noise: a repeating 4-value cycle, metallic and tonal.": 1,
-    "# Small xorshift so a sound renders the same every time.": 1,
-    "# other rates, scale the step so pitch and timing stay the same.": 1,
-    "# sfxr runs its oscillator at 44.1 kHz times the oversample factor. At": 1
-   },
    "magic-number": {
     "0.000001 | fdslide = - pow ( float ( p [ \"freq_dramp\" ] ) , 3.0 ) * 0.000001": 1,
     "0.00001 | flthp = clampf ( flthp * flthp_d , 0.00001 , 0.1 )": 1,
@@ -389,10 +327,6 @@
    }
   },
   "addons/chipforge/runtime/chip_song_sequencer.gd": {
-   "comment": {
-    "# Mono channels reuse their voice so glide and retrigger work.": 1,
-    "# Ping-pong: each repeat swaps sides.": 1
-   },
    "duplicate": {
     "8b9067ff672c": 1,
     "989ca0a6929a": 1
@@ -415,10 +349,6 @@
    }
   },
   "addons/chipforge/runtime/chip_voice.gd": {
-   "comment": {
-    "# Envelope, advanced by a whole block.": 1,
-    "# Pitch.": 1
-   },
    "duplicate": {
     "e3679f258658": 1
    },
@@ -478,11 +408,6 @@
    }
   },
   "autoload/app_state.gd": {
-   "comment": {
-    "# Edited notes cannot be made again from the settings: keep the song.": 1,
-    "# The only place that uses the clock: new seeds. Everything after a seed": 1,
-    "# is deterministic.": 1
-   },
    "magic-number": {
     "100 | if _undo . size ( ) > 100 :": 1,
     "100.0 | settings . vibe_strengths . assign ( [ 100.0 ] )": 1,
@@ -512,10 +437,6 @@
    }
   },
   "scenes/components/catalog_picker.gd": {
-   "comment": {
-    "# Keep one selected.": 1,
-    "# Rebuilding would free a slider the user may be dragging right now.": 1
-   },
    "magic-number": {
     "100 | slider . max_value = 100": 1,
     "100.0 | _strengths . append ( 100.0 )": 1,
@@ -530,9 +451,6 @@
    }
   },
   "scenes/components/keyboard_strip.gd": {
-   "comment": {
-    "# Black keys sit over the white ones.": 1
-   },
    "magic-number": {
     "0.3 | var left : = ( octave * 7 + int ( BLACK_KEYS [ semitone ] ) + 1 ) * whit": 2,
     "0.6 | draw_rect ( Rect2 ( left , 0.0 , white_w * 0.6 , size . y * 0.6 ) , colo": 2,
@@ -575,20 +493,6 @@
    }
   },
   "scenes/components/piano_roll.gd": {
-   "comment": {
-    "# A second finger: undo what the first one started and pan instead.": 1,
-    "# A tap on a note with the Draw tool removes it.": 1,
-    "# A tap on the picked bars clears them; elsewhere picks one bar.": 1,
-    "# Columns.": 1,
-    "# Cursor and playhead.": 1,
-    "# Ghost notes, then notes.": 1,
-    "# Keep the whole group inside the grid.": 1,
-    "# Keyboard.": 1,
-    "# Picked bars.": 1,
-    "# Rows.": 1,
-    "# Ruler.": 1,
-    "# Velocity lane.": 1
-   },
    "magic-number": {
     "0.1 | var ghost : = Color ( 1 , 1 , 1 , 0.1 )": 1,
     "0.32 | draw_line ( Vector2 ( cx , origin . y ) , Vector2 ( cx , origin . y + gr": 1,
@@ -685,15 +589,6 @@
    }
   },
   "scenes/main.gd": {
-   "comment": {
-    "# (arrows, Tab, the d-pad and the A button) move from here.": 1,
-    "# Keep logical pixels equal to physical pixels divided by the UI scale, so": 1,
-    "# Keep playing through edits, from about the same place.": 1,
-    "# Keyboard and gamepad users need somewhere to start; Godot's ui_* actions": 1,
-    "# Move once a bar rather than smoothly.": 1,
-    "# Snap to the beat so playback starts cleanly.": 1,
-    "# breakpoints mean the same thing on every screen density.": 1
-   },
    "magic-number": {
     "160.0 | scale = maxf ( scale , DisplayServer . screen_get_dpi ( ) / 160.0 )": 1,
     "4.0 | _ui_scale = clampf ( value , 1.0 , 4.0 )": 1,
@@ -702,12 +597,6 @@
    }
   },
   "scenes/screens/editor_screen.gd": {
-   "comment": {
-    "# Browsers fill the list in once the user allows MIDI.": 1,
-    "# Copy just the selected notes, from the beat the first one is in.": 1,
-    "# Just looped: what is heard is still the end of the loop.": 1,
-    "# Stopping.": 1
-   },
    "magic-number": {
     "0.25 | % LiveSynth . note_on ( - 1 , float ( DrumWriter . PITCH [ instrument ] ": 1,
     "0.25 | var latency : = ( maxf ( music . buffer_length , 0.25 ) if OS . has_feat": 1,
@@ -837,10 +726,6 @@
    }
   },
   "scripts/cli/cli_runner.gd": {
-   "comment": {
-    "# Godot prints its own banner on stdout first, so a file is the": 1,
-    "# cleanest way for scripts to get the report.": 1
-   },
    "magic-number": {
     "0.01 | _report [ \"length_seconds\" ] = snappedf ( song . get_length_seconds ( ) ": 1,
     "100.0 | s . humanise = clampf ( float ( flags [ \"humanise\" ] ) , 0.0 , 100.0 )": 1,
@@ -869,10 +754,6 @@
    }
   },
   "scripts/editing/live_synth.gd": {
-   "comment": {
-    "# Stop pushing silence once everything has died away.": 1,
-    "# The same key retriggers its own voice.": 1
-   },
    "duplicate": {
     "8b9067ff672c": 1
    },
@@ -884,22 +765,12 @@
    }
   },
   "scripts/editing/midi_recorder.gd": {
-   "comment": {
-    "# A jump back means the song looped: close held notes at the loop end.": 1,
-    "# Released after the loop wrapped: the note ran to the loop end.": 1,
-    "# Work on each section once, even when the order plays it more than once.": 1
-   },
    "magic-number": {
     "127 | var velocity : = clampi ( int ( take [ 3 ] ) , 1 , 127 )": 1,
     "3 | var velocity : = clampi ( int ( take [ 3 ] ) , 1 , 127 )": 1
    }
   },
   "scripts/editing/pattern_edit.gd": {
-   "comment": {
-    "# Anything else: one drum per note of the octave, so a plain keyboard": 1,
-    "# Drop exact repeats (the same pitch twice at one step).": 1,
-    "# plays all of them.": 1
-   },
    "magic-number": {
     "100 | n [ 3 ] = 100": 1,
     "100 | n [ 3 ] = clampi ( int ( n [ 3 ] ) if n [ 3 ] ! = null else 100 , 1 , 12": 1,
@@ -944,9 +815,6 @@
    }
   },
   "scripts/editing/song_edit.gd": {
-   "comment": {
-    "# Cues the user added (any not made from the sections or loop) stay.": 1
-   },
    "magic-number": {
     "0.01 | song . data [ \"timing\" ] [ \"swing\" ] = snappedf ( clampf ( swing , 0.0 ,": 1,
     "127 | n [ 2 ] = clampi ( int ( n [ 2 ] ) + semitones , 0 , 127 )": 1,
@@ -957,13 +825,6 @@
    }
   },
   "scripts/export/export_job.gd": {
-   "comment": {
-    "# A copy of the song for each state, for main.c to switch between.": 1,
-    "# An arrangement made elsewhere: the console exports still need the": 1,
-    "# The sequencer ran out early: trim the data and fix the sizes.": 1,
-    "# The song's states travel with the arrangement for the console players.": 1,
-    "# song's states.": 1
-   },
    "duplicate": {
     "b297f5c9881c": 9
    },
@@ -987,9 +848,6 @@
    }
   },
   "scripts/export/midi_writer.gd": {
-   "comment": {
-    "# Note-offs sort before note-ons at the same tick, so repeated notes retrigger.": 1
-   },
    "duplicate": {
     "9e22a9213bf2": 2
    },
@@ -1112,9 +970,6 @@
    }
   },
   "scripts/generation/drum_writer.gd": {
-   "comment": {
-    "# Small push on beats, so the groove breathes.": 1
-   },
    "magic-number": {
     "0.2 | _bars ( ctx , i , family , clampf ( e - 0.2 , 0.0 , 1.0 ) , density , 0 ": 1,
     "0.2 | if e < 0.2 :": 1,
@@ -1151,9 +1006,6 @@
    }
   },
   "scripts/generation/jsfxr_import.gd": {
-   "comment": {
-    "# big-endian base-256 number": 1
-   },
    "magic-number": {
     "0xff | digits . insert ( 0 , carry & 0xff )": 1,
     "0xff | digits [ i ] = carry & 0xff": 1,
@@ -1171,12 +1023,6 @@
    }
   },
   "scripts/generation/melody_writer.gd": {
-   "comment": {
-    "# Fold back into the register by octaves.": 1,
-    "# Quiet sections well below the song's energy leave the lead out,": 1,
-    "# The answering phrase of a period changes its third bar.": 1,
-    "# so a build can start from the accompaniment.": 1
-   },
    "magic-number": {
     "0.1 | elif r < 0.88 - leapiness * 0.1 :": 1,
     "0.25 | if float ( section [ \"energy\" ] ) > = base_energy - 0.25 or ctx . sectio": 1,
@@ -1264,12 +1110,6 @@
    }
   },
   "scripts/generation/part_writer.gd": {
-   "comment": {
-    "# A slow counter-line of chord tones with smooth voice leading.": 1,
-    "# Approach the next root from the scale note above or below.": 1,
-    "# One channel plays the whole chord as a fast arpeggio.": 1,
-    "# The classic chip \"fake echo\": the lead again, a dotted eighth later.": 1
-   },
    "magic-number": {
     "0.15 | if e > = 0.15 or kind in [ \"outro\" , \"jingle\" ] :": 1,
     "0.3 | elif e < 0.3 :": 1,
@@ -1379,10 +1219,6 @@
    }
   },
   "scripts/generation/pcg32.gd": {
-   "comment": {
-    "# GDScript ints are signed, so mask after each right shift to make it": 1,
-    "# a logical shift.": 1
-   },
    "magic-number": {
     "0x01000193 | h = ( ( h ^ byte ) * 0x01000193 ) & MASK32": 1,
     "0x3FFFFFFFFFFF | var xorshifted : = ( ( ( ( old > > 18 ) & 0x3FFFFFFFFFFF ) ^ old ) > > 2": 1,
@@ -1398,9 +1234,6 @@
    }
   },
   "scripts/generation/sfx_generator.gd": {
-   "comment": {
-    "# Envelope stages are squared into time, so scale by the square root.": 1
-   },
    "magic-number": {
     "0.0001 | params [ key ] = snappedf ( clampf ( float ( params [ key ] ) , lo , 1.0": 1,
     "0.2 | out [ \"arp_mod\" ] = 0.2 + float ( t [ \"steps\" ] ) * 0.4 if float ( full ": 1,
@@ -1424,20 +1257,6 @@
    }
   },
   "scripts/generation/song_generator.gd": {
-   "comment": {
-    "# \"Regenerate\" on a section: that section's notes come from the same song": 1,
-    "# A song whose sections were rearranged by hand may have fewer.": 1,
-    "# Keep at least two chords in a section.": 1,
-    "# Long songs repeat the form rather than stretching sections past 16 bars,": 1,
-    "# Melodic notes sometimes let go a step early, like a player lifting off.": 1,
-    "# Mix the vibe and style into the key, so one seed does not put every": 1,
-    "# Reuse a section with the same letter and energy, so repeats share patterns.": 1,
-    "# Squeeze the cadence so it ends on the tonic in the last slot.": 1,
-    "# Tempo: where the vibe's and style's ranges overlap, pushed up by intensity.": 1,
-    "# combination in the same key. Sliders do not affect it.": 1,
-    "# then add the start of the form again to get close to the asked length.": 1,
-    "# written with other variations, so its form, key and chords match.": 1
-   },
    "magic-number": {
     "0.01 | channels . append ( { \"name\" : GenContext . CHANNEL_NAMES [ c ] , \"instr": 1,
     "0.01 | sections . append ( { \"name\" : section [ \"name\" ] , \"length\" : ctx . sec": 1,
@@ -1547,9 +1366,6 @@
    }
   },
   "scripts/generation/song_settings.gd": {
-   "comment": {
-    "# Left out when unset, so songs from before the engines are unchanged.": 1
-   },
    "magic-number": {
     "100.0 | s . humanise = clampf ( float ( dict . get ( \"humanise\" , 0.0 ) ) , 0.0 ": 1,
     "100.0 | s . swing = clampf ( float ( dict . get ( \"swing\" , - 1.0 ) ) , - 1.0 , ": 1,
@@ -1559,10 +1375,6 @@
    }
   },
   "scripts/generation/sound_designer.gd": {
-   "comment": {
-    "# A random 4-bit wave that rises then falls, so it stays tonal. Integer": 1,
-    "# maths only, so the table is identical on every platform.": 1
-   },
    "magic-number": {
     "0.001 | var crash : = { \"name\" : \"Crash\" , \"wave\" : \"noise\" , \"attack\" : 0.001 ,": 1,
     "0.001 | var hat : = { \"name\" : \"Closed hat\" , \"wave\" : \"noise\" , \"attack\" : 0.00": 1,
@@ -1673,11 +1485,6 @@
    }
   },
   "scripts/generation/synth_engines.gd": {
-   "comment": {
-    "# \"pattern:channel\" -> new pattern index": 1,
-    "# Let the sample's own decay shape the note.": 1,
-    "# Pulse leads and arps keep their duty; everything else is a saw.": 1
-   },
    "magic-number": {
     "0.001 | _replace ( inst , { \"attack\" : 0.001 , \"decay\" : length , \"sustain\" : 1.": 1,
     "0.05 | changes [ \"release\" ] = maxf ( float ( inst . get ( \"release\" , 0.05 ) )": 1,
@@ -1775,14 +1582,6 @@
    }
   },
   "scripts/targets/c64/sid_chip.gd": {
-   "comment": {
-    "# Envelope.": 1,
-    "# Oscillator.": 1,
-    "# The ADSR bug: a counter already past a new, shorter period counts on": 1,
-    "# The shift register steps on every rise of bit 19: 16 times": 1,
-    "# a cycle.": 1,
-    "# to 0x7FFF and wraps before the envelope steps again.": 1
-   },
    "duplicate": {
     "0e07a2e127c4": 1
    },
@@ -1847,13 +1646,6 @@
    }
   },
   "scripts/targets/c64/sid_player.gd": {
-   "comment": {
-    "# A part taking voice 2 over starts its note afresh.": 1,
-    "# Mid-note, the accompaniment takes the voice back only if it": 1,
-    "# Pitch envelopes are in NES period steps: scale the frequency": 1,
-    "# as the NES period would move.": 1,
-    "# has time to sound before its note ends or the next drum.": 1
-   },
    "magic-number": {
     "0x0F | _raw [ 24 ] = 0x0F": 1,
     "0x0F | _raw [ base + 6 ] = ( sustain < < 4 ) | ( sr & 0x0F )": 1,
@@ -1912,10 +1704,6 @@
    }
   },
   "scripts/targets/c64/sid_song.gd": {
-   "comment": {
-    "# How long the envelope takes from its peak to (nearly) where it holds.": 1,
-    "# The SID's noise steps 16 times per oscillator cycle.": 1
-   },
    "duplicate": {
     "046a38057770": 1
    },
@@ -1941,9 +1729,6 @@
    }
   },
   "scripts/targets/c64/sid_writer.gd": {
-   "comment": {
-    "# PAL, 6581.": 1
-   },
    "duplicate": {
     "3ad41454480c": 1,
     "947a961bab50": 1
@@ -1985,10 +1770,6 @@
    }
   },
   "scripts/targets/console_adaptive.gd": {
-   "comment": {
-    "# A segment's size must fit in a byte for the assembly players.": 1,
-    "# Too long to count in 16 bits: leave the song without states.": 1
-   },
    "magic-number": {
     "0xFF | out . append ( ( value > > 8 ) & 0xFF )": 1,
     "0xFF | out . append ( value & 0xFF )": 1,
@@ -2029,14 +1810,6 @@
    }
   },
   "scripts/targets/gameboy/gb_apu.gd": {
-   "comment": {
-    "# An enabled DAC with a silent channel still outputs its \"zero\"": 1,
-    "# Average every LFSR step within this sample: a box filter that": 1,
-    "# Output high-pass filter (the console's coupling capacitor).": 1,
-    "# The console's output capacitor, charged once per output sample.": 1,
-    "# keeps high noise rates from aliasing.": 1,
-    "# level, which the high-pass filter removes.": 1
-   },
    "duplicate": {
     "65ed27694306": 1,
     "7360980110a8": 1,
@@ -2129,14 +1902,6 @@
    }
   },
   "scripts/targets/gameboy/gb_arranger.gd": {
-   "comment": {
-    "# Accents and soft notes: set this note's volume (Cxy).": 1,
-    "# Drums ring out on their envelopes; tones stop where the note ends.": 1,
-    "# Fills step down in pitch: follow them, lower note = lower pitch.": 1,
-    "# Lay the sections out in play order. A looping song stops at the loop": 1,
-    "# The drum kind, so MIDI export can map it to a GM drum.": 1,
-    "# end: the driver jumps back from there, so an outro would never play.": 1
-   },
    "duplicate": {
     "18d3507f7aaa": 1,
     "1e3131e50fe6": 1,
@@ -2261,10 +2026,6 @@
    }
   },
   "scripts/targets/gameboy/gb_sequencer.gd": {
-   "comment": {
-    "# The arranged song's timing is the driver's, so a step lasts exactly as": 1,
-    "# many frames as a row of ticks.": 1
-   },
    "duplicate": {
     "1acb030de7d7": 1,
     "3ef0cbd835b0": 1,
@@ -2280,11 +2041,6 @@
    }
   },
   "scripts/targets/gameboy/gb_sfx.gd": {
-   "comment": {
-    "# Trim trailing silence, but keep at least one frame.": 1,
-    "# sfxr's noise holds 32 random values per period.": 1,
-    "# sfxr's oscillator runs at 8x 44.1 kHz and wraps every `period` steps.": 1
-   },
    "duplicate": {
     "2990261aaa35": 1,
     "812615425b38": 1
@@ -2330,9 +2086,6 @@
    }
   },
   "scripts/targets/gameboy/gb_song.gd": {
-   "comment": {
-    "# Silence every channel, then hold on this pattern for good.": 1
-   },
    "duplicate": {
     "97d47b7e8c1f": 1
    },
@@ -2402,11 +2155,6 @@
    }
   },
   "scripts/targets/gameboy/huge_player.gd": {
-   "comment": {
-    "# Arpeggio: base note, +low nibble, +high nibble, one per tick.": 1,
-    "# Retriggering CH3 while it reads wave RAM corrupts it, so the": 1,
-    "# driver pauses the channel first.": 1
-   },
    "magic-number": {
     "0x0F | apu . write ( reg , ( apu . read ( reg ) & 0x0F ) | swapped )": 1,
     "0x0F | base + = param & 0x0F": 1,
@@ -2567,9 +2315,6 @@
    }
   },
   "scripts/targets/genesis/md_arranger.gd": {
-   "comment": {
-    "# Fills step down in pitch: follow them.": 1
-   },
    "duplicate": {
     "1238ec1b7342": 1,
     "13d7b1faedb3": 1,
@@ -2628,19 +2373,6 @@
    }
   },
   "scripts/targets/genesis/md_patches.gd": {
-   "comment": {
-    "# Brass: a fed-back saw-like pair, brightness swelling in.": 1,
-    "# Electric piano: a high, fast-fading tine over a soft body.": 1,
-    "# Finger bass: round, with a little bite as the note starts.": 1,
-    "# Flute: nearly pure, with a breath of second harmonic.": 1,
-    "# Hollow: odd harmonics from a 3:1 pair, like a clarinet.": 1,
-    "# Pluck: bright on the attack, fading to a soft tone.": 1,
-    "# Slap bass: a sharp, bright attack.": 1,
-    "# Soft organ: three sines an octave apart.": 1,
-    "# Soft square, a little under the lead.": 1,
-    "# Square-ish: a 2:1 pair gives the odd-heavy tone of a pulse.": 1,
-    "# Synth bass: fed-back saw with a filter-like decay.": 1
-   },
    "magic-number": {
     "10 | return { \"name\" : \"Brass lead\" , \"alg\" : 4 , \"fb\" : 6 , \"ops\" : [ op ( 1": 1,
     "10 | return { \"name\" : \"E-piano\" , \"alg\" : 4 , \"fb\" : 0 , \"ops\" : [ op ( 14 ,": 1,
@@ -2791,11 +2523,6 @@
    }
   },
   "scripts/targets/genesis/md_player.gd": {
-   "comment": {
-    "# Key off before loading, so the old note doesn't take the new sound.": 1,
-    "# LFO off, channel 3 in normal mode, timers off, DAC off.": 1,
-    "# The high byte first: it is latched until the low byte arrives.": 1
-   },
    "magic-number": {
     "0x0F | apu . psg_write ( 0x80 | latch | ( period & 0x0F ) )": 1,
     "0x22 | apu . fm_write ( 0 , 0x22 , 0x00 )": 1,
@@ -2859,9 +2586,6 @@
    }
   },
   "scripts/targets/genesis/md_song.gd": {
-   "comment": {
-    "# Both speakers on, no LFO sensitivity.": 1
-   },
    "magic-number": {
     "0.75 | return roundi ( ( 15 - clampi ( level , 0 , 15 ) ) * 2.0 / 0.75 )": 1,
     "0x30 | out . append ( [ port , 0x30 + r , ( ( int ( o . get ( \"dt\" , 0 ) ) & 7 ": 1,
@@ -2913,10 +2637,6 @@
    }
   },
   "scripts/targets/genesis/md_vgm_writer.gd": {
-   "comment": {
-    "# The constructor already wrote the setup with every channel; start again": 1,
-    "# with the mask in place.": 1
-   },
    "duplicate": {
     "77fa7a70f372": 1,
     "9ec36f993262": 1,
@@ -2958,13 +2678,6 @@
    }
   },
   "scripts/targets/genesis/ym2612.gd": {
-   "comment": {
-    "# Bits 4 to 7 key operators 1, 2, 3 and 4.": 1,
-    "# Chip phase steps of 1 / 2^20 cycle, per output sample, in table steps.": 1,
-    "# Envelopes still move on, so a released note stays released.": 1,
-    "# Operator 1 feeds back the average of its last two outputs.": 1,
-    "# The high byte waits in a latch until the low byte is written.": 1
-   },
    "magic-number": {
     "0.625 | return [ 0.5 , 0.625 , 0.75 , 0.875 ] [ rate & 3 ] / float ( 1 < < ( 11 ": 1,
     "0.75 | return [ 0.5 , 0.625 , 0.75 , 0.875 ] [ rate & 3 ] / float ( 1 < < ( 11 ": 1,
@@ -3104,11 +2817,6 @@
    }
   },
   "scripts/targets/msx/ay_player.gd": {
-   "comment": {
-    "# All four parts are worked out together once the last one has moved.": 1,
-    "# Noise on, tone off.": 1,
-    "# Tone on, noise off.": 1
-   },
    "magic-number": {
     "0x0F | var index : = ( ( drums . note + drums . arp_value ( ) ) & 0x0F ) ^ 0x0F": 2,
     "0x10 | mixer = ( mixer | 0x02 ) & ~ 0x10": 1,
@@ -3128,11 +2836,6 @@
    }
   },
   "scripts/targets/msx/ay_psg.gd": {
-   "comment": {
-    "# Above what the output can carry: the chip's output just sits at": 1,
-    "# Tone and noise together: the channel is on only while both are.": 1,
-    "# its average.": 1
-   },
    "duplicate": {
     "0e07a2e127c4": 1,
     "30fbf9ebe35c": 1,
@@ -3240,16 +2943,6 @@
    }
   },
   "scripts/targets/nes/famistudio_asm_writer.gd": {
-   "comment": {
-    "# Channels whose data is the same share it. (FamiStudio compares each": 1,
-    "# Every musical note in song order: [pattern index, time, note].": 1,
-    "# FamiStudio checks against 0 for every type here (volume included).": 1,
-    "# FamiStudio keeps instruments and arpeggios sorted by name.": 1,
-    "# Middle padding.": 1,
-    "# Patterns that get a stop from the pattern before are copied where": 1,
-    "# channel with the first channels by position, as here.)": 1,
-    "# their instances need different stops.": 1
-   },
    "duplicate": {
     "814035ae1abe": 2
    },
@@ -3350,11 +3043,6 @@
    }
   },
   "scripts/targets/nes/famistudio_writer.gd": {
-   "comment": {
-    "# The most common pattern length is the song's; others get custom settings.": 1,
-    "# The volume column is sticky in FamiStudio, so every note sets it. The": 1,
-    "# triangle has none.": 1
-   },
    "magic-number": {
     "15 | line + = _attr ( \"Volume\" , clampi ( int ( n . get ( \"volume\" , 15 ) ) ,": 2,
     "4 | for c in 4 :": 2,
@@ -3362,14 +3050,6 @@
    }
   },
   "scripts/targets/nes/nes_apu.gd": {
-   "comment": {
-    "# A halted triangle holds its current step: no click.": 1,
-    "# Average every LFSR step within this sample: a box filter that": 1,
-    "# Average the two neighbouring steps by position: cheap smoothing": 1,
-    "# The 2A03's two non-linear DACs (nesdev's mixer formulas).": 1,
-    "# keeps high noise rates from aliasing.": 1,
-    "# that keeps high notes from aliasing harshly.": 1
-   },
    "duplicate": {
     "65ed27694306": 1,
     "dc79009eef9b": 1,
@@ -3443,13 +3123,6 @@
    }
   },
   "scripts/targets/nes/nes_arranger.gd": {
-   "comment": {
-    "# Drop repeats of the final value: the envelope holds it anyway.": 1,
-    "# Fills step down in pitch: follow them, a higher index is lower.": 1,
-    "# Lay the sections out in play order. A looping song stops at the loop": 1,
-    "# The drum kind, so MIDI export can map it to a GM drum.": 1,
-    "# end: the engine jumps back from there, so an outro would never play.": 1
-   },
    "duplicate": {
     "13d7b1faedb3": 1,
     "18d3507f7aaa": 1,
@@ -3528,13 +3201,6 @@
    }
   },
   "scripts/targets/nes/nes_player.gd": {
-   "comment": {
-    "# A note that started earlier and is still sounding plays on.": 1,
-    "# Skip its envelopes ahead to where they would be by now.": 1,
-    "# Sweep units off with the negate flag set, so they never mute low notes.": 1,
-    "# The engine only rewrites the high byte when it changes, so the": 1,
-    "# duty cycle does not restart (and click) on every frame.": 1
-   },
    "duplicate": {
     "4034d7358a77": 1,
     "542b52b25272": 1,
@@ -3569,10 +3235,6 @@
    }
   },
   "scripts/targets/nes/nes_sequencer.gd": {
-   "comment": {
-    "# The arranged song's tempo is the groove's average, so a step lasts": 1,
-    "# exactly as long as an average row.": 1
-   },
    "duplicate": {
     "1acb030de7d7": 1,
     "3ef0cbd835b0": 1,
@@ -3587,12 +3249,6 @@
    }
   },
   "scripts/targets/nes/nes_sfx.gd": {
-   "comment": {
-    "# Trim trailing silence, then end on silence: an envelope holds its last": 1,
-    "# sfxr's noise holds 32 random values per period.": 1,
-    "# sfxr's oscillator runs at 8x 44.1 kHz and wraps every `period` steps.": 1,
-    "# value, so the last frame must be 0.": 1
-   },
    "duplicate": {
     "0b5c6e1ef78c": 1,
     "2990261aaa35": 1,
@@ -3618,9 +3274,6 @@
    }
   },
   "scripts/targets/nes/nes_song.gd": {
-   "comment": {
-    "# A groove where every row is one frame longer is just a slower tempo.": 1
-   },
    "duplicate": {
     "97d47b7e8c1f": 1
    },
@@ -3650,9 +3303,6 @@
    }
   },
   "scripts/targets/pc/gus_mixer.gd": {
-   "comment": {
-    "# The GF1 pans in 16 steps between the speakers.": 1
-   },
    "duplicate": {
     "48a426603670": 1,
     "85407abc334b": 1,
@@ -3696,11 +3346,6 @@
    }
   },
   "scripts/targets/pc/module_arranger.gd": {
-   "comment": {
-    "# Partial reserve for parts 1 to 8 and the rhythm part: 32 in all.": 1,
-    "# Polyphony: trim the pad's chords until the peak fits.": 1,
-    "# Whatever rounding leaves goes to the first part that has any.": 1
-   },
    "magic-number": {
     "0.125 | fx [ \"echo_beats\" ] = 0.125": 1,
     "0.16 | fx [ \"echo\" ] = maxf ( float ( fx . get ( \"echo\" , 0.0 ) ) , 0.22 if mt ": 1,
@@ -3767,16 +3412,6 @@
    }
   },
   "scripts/targets/pc/opl.gd": {
-   "comment": {
-    "# An exponential approach that reaches full volume in time t.": 1,
-    "# BD keys both of channel 6's operators; HH, SD, TOM and CYM one each.": 1,
-    "# Bass drum: an ordinary two-operator voice.": 1,
-    "# Noise: a 23-bit generator stepped at the chip's rate.": 1,
-    "# Rising quarters of a sine, twice per cycle.": 1,
-    "# The \"derived square\": an exponential ramp each half.": 1,
-    "# Tremolo: 1 or 4.8 dB at 3.7 Hz. Vibrato: 7 or 14 cents at 6.1 Hz.": 1,
-    "# Without the sustain switch the sound fades at the release rate.": 1
-   },
    "magic-number": {
     "0.1875 | return pow ( 2.0 , - att * 0.1875 / 6.0206 )": 1,
     "0.1875 | var att : = _att [ op ] + _tl [ op ] * 4.0 + ksl_db / 0.1875": 1,
@@ -3957,11 +3592,6 @@
    }
   },
   "scripts/targets/pc/opl_arranger.gd": {
-   "comment": {
-    "# Feeds: each voice takes the source channels of the Mega Drive channel": 1,
-    "# Noise-kit notes carry their level in the instrument's envelope.": 1,
-    "# it came from (both drum channels for the drums).": 1
-   },
    "magic-number": {
     "0.0001 | data [ \"timing\" ] [ \"bpm\" ] = snappedf ( float ( speed [ \"bpm\" ] ) , 0.0": 1,
     "0.002 | insts . append ( { \"name\" : v [ \"name\" ] , \"wave\" : \"noise\" if drum else": 1,
@@ -3991,14 +3621,6 @@
    }
   },
   "scripts/targets/pc/opl_patches.gd": {
-   "comment": {
-    "# A plucked bell: both operators decay, the 4:1 modulator faster.": 1,
-    "# Brass: a fed-back pair whose brightness swells in.": 1,
-    "# Flute: nearly pure, with a breath of second harmonic.": 1,
-    "# Reed: odd harmonics from a 3:1 pair on a half sine.": 1,
-    "# Square-ish: a 2:1 pair gives the odd-heavy tone of a pulse.": 1,
-    "# Strings: slow bows, a little vibrato.": 1
-   },
    "magic-number": {
     "11 | return { \"name\" : \"Brass lead\" , \"fb\" : 6 , \"cnt\" : 0 , \"mod\" : op ( 1 ,": 1,
     "12 | return { \"name\" : \"Flute lead\" , \"fb\" : 1 , \"cnt\" : 0 , \"mod\" : op ( 2 ,": 2,
@@ -4079,10 +3701,6 @@
    }
   },
   "scripts/targets/pc/opl_player.gd": {
-   "comment": {
-    "# Drums struck again this frame: their bits go off, then on.": 1,
-    "# Waveform select on; note select 0.": 1
-   },
    "magic-number": {
     "0x05 | apu . write ( 1 , 0x05 , 0x01 )": 1,
     "0x08 | apu . write ( bank , 0x08 , 0x00 )": 1,
@@ -4184,14 +3802,6 @@
    }
   },
   "scripts/targets/pc/opl_writer.gd": {
-   "comment": {
-    "# Silence at the end, so players that stop at the last write don't leave": 1,
-    "# The code map: every register written, in order of first use.": 1,
-    "# The frame's wait goes on its last record; an empty frame lengthens": 1,
-    "# id's files open with an empty write.": 1,
-    "# notes hanging.": 1,
-    "# the one before.": 1
-   },
    "duplicate": {
     "77fa7a70f372": 1,
     "9ec36f993262": 1
@@ -4254,9 +3864,6 @@
    }
   },
   "scripts/targets/pc/pc_adaptive.gd": {
-   "comment": {
-    "# The bass drum is a whole two-operator channel.": 1
-   },
    "magic-number": {
     "0x40 | map [ bank * 22 + int ( slot ) ] = i | 0x40": 1,
     "0x80 | map [ bank * 22 + 16 ] = i | 0x80": 1,
@@ -4294,9 +3901,6 @@
    }
   },
   "scripts/targets/pc/pc_sfx.gd": {
-   "comment": {
-    "# NES frames are 1/60 s: resample to the driver's 70 Hz.": 1
-   },
    "magic-number": {
     "0.9 | out . samples [ i ] = roundf ( clampf ( raw [ i ] * 0.9 , - 1.0 , 1.0 ) ": 1,
     "0x0006 | out . psg . noise_taps = 0x0006": 1,
@@ -4501,11 +4105,6 @@
    }
   },
   "scripts/targets/pce/pce_psg.gd": {
-   "comment": {
-    "# A gentle low-pass, like the console's output stage, which also tames": 1,
-    "# DDA on with the channel off resets the waveform write index.": 1,
-    "# the aliasing of high notes.": 1
-   },
    "magic-number": {
     "0x1F | _noise_out [ c ] = 0x1F if ( _lfsr [ c ] & 1 ) else 0": 1,
     "0x1F | _waves [ c ] [ _write_index [ c ] ] = value & 0x1F": 1,
@@ -4599,10 +4198,6 @@
    }
   },
   "scripts/targets/pce/pce_writer.gd": {
-   "comment": {
-    "# Drop segments that take no time (two events on one frame).": 1,
-    "# Segments [frame, kind, note dict]: what the channel does from that frame.": 1
-   },
    "magic-number": {
     "0xFF | bytes . append ( clampi ( int ( values [ i ] ) , - 128 , 127 ) & 0xFF )": 1,
     "0xFF | data [ at + 1 ] = ( value > > 8 ) & 0xFF": 1,
@@ -4646,13 +4241,6 @@
    }
   },
   "scripts/targets/reg_stream.gd": {
-   "comment": {
-    "# One token per frame that writes registers (or starts the loop), with": 1,
-    "# Repeats of earlier stretches become calls. A call may only point at": 1,
-    "# across the loop point.": 1,
-    "# the empty frames after it folded into its wait.": 1,
-    "# tokens written out as they are, one after another, and never runs": 1
-   },
    "magic-number": {
     "0x3F | var wait : = t [ t . size ( ) - 1 ] & 0x3F": 1,
     "0x3F | wait = b & 0x3F": 1,
@@ -4736,10 +4324,6 @@
    }
   },
   "scripts/targets/sms/sms_player.gd": {
-   "comment": {
-    "# Data bytes carry bit 6 set, as PSGlib's tools write them.": 1,
-    "# Restart the shift register on every hit, for a crisp attack.": 1
-   },
    "magic-number": {
     "0x0F | apu . write ( 0x80 | latch | ( period & 0x0F ) )": 1,
     "0x40 | apu . write ( 0x40 | ( period > > 4 ) )": 1,
@@ -4758,13 +4342,6 @@
    }
   },
   "scripts/targets/sms/sms_psg.gd": {
-   "comment": {
-    "# Any write to the noise register restarts the shift register.": 1,
-    "# Average every step within this sample: a box filter that keeps": 1,
-    "# The console's output is AC coupled; this keeps the mix centred.": 1,
-    "# The shift register steps once per cycle of its counter.": 1,
-    "# high noise rates from aliasing.": 1
-   },
    "duplicate": {
     "0e07a2e127c4": 1,
     "30fbf9ebe35c": 1,
@@ -4845,11 +4422,6 @@
    }
   },
   "scripts/targets/snes/it_states.gd": {
-   "comment": {
-    "# Set the playing note's volume where the level changes.": 1,
-    "# The block's last row jumps back to its own loop, or to the silent": 1,
-    "# order at the end.": 1
-   },
    "magic-number": {
     "10.0 | return pow ( 10.0 , ConsoleAdaptive . LOW_DB / 20.0 )": 1,
     "10.0 | return pow ( 10.0 , ConsoleAdaptive . MID_DB / 20.0 )": 1,
@@ -4860,22 +4432,6 @@
    }
   },
   "scripts/targets/snes/it_writer.gd": {
-   "comment": {
-    "# 0, new note action (cut), duplicate check off.": 1,
-    "# A song message is attached.": 1,
-    "# Every note plays itself on the instrument's one sample (SNESMod only": 1,
-    "# Has data, 16-bit, and loops if it does.": 1,
-    "# No filter, no MIDI.": 1,
-    "# Panning and pitch envelopes: off.": 1,
-    "# Pitch-pan separation, centre, global volume, no default pan, no": 1,
-    "# Sample data, 16-bit signed, after everything else.": 1,
-    "# Sample pointer, filled in later.": 1,
-    "# Signed samples; default pan unused.": 1,
-    "# Stereo, instruments, linear slides; old effects off.": 1,
-    "# The jump at the end points at the loop's first order.": 1,
-    "# random variation.": 1,
-    "# reads the middle entry).": 1
-   },
    "magic-number": {
     "0x48 | out . encode_u32 ( sample_headers [ i ] + 0x48 , out . size ( ) )": 1,
     "0xFF | data . append ( int ( cell [ \"param\" ] ) & 0xFF )": 1,
@@ -4934,9 +4490,6 @@
    }
   },
   "scripts/targets/snes/snes_arranger.gd": {
-   "comment": {
-    "# Fills step down in pitch: follow them, around the sample's pitch.": 1
-   },
    "duplicate": {
     "06459c31aace": 1,
     "72418f4f6628": 1,
@@ -5036,12 +4589,6 @@
    }
   },
   "scripts/targets/snes/snes_brr.gd": {
-   "comment": {
-    "# Filter 0 on the first block (and on a redone loop start).": 1,
-    "# The DSP works on 15-bit values (shown doubled): predict from the": 1,
-    "# smconv lowers the level 1% at a time until no block overflows.": 1,
-    "# two previous ones, clamp to 16 bits, then wrap to 15.": 1
-   },
    "magic-number": {
     "0.01 | amp - = 0.01": 1,
     "0x10000 | return v - 0x10000 if v > = 0x8000 else v": 1,
@@ -5127,14 +4674,6 @@
    }
   },
   "scripts/targets/snes/snes_dsp.gd": {
-   "comment": {
-    "# A Gaussian with the console's spread: at a sample exactly, its weight": 1,
-    "# Echo: read the delayed sample, filter it, mix it in, feed it back.": 1,
-    "# Envelope.": 1,
-    "# Interpolated sample.": 1,
-    "# Step through the sample.": 1,
-    "# is about 1305/2048 and each neighbour's about 372.": 1
-   },
    "duplicate": {
     "725b6adb3619": 1,
     "760668f748ed": 1,
@@ -5220,11 +4759,6 @@
    }
   },
   "scripts/targets/snes/snes_player.gd": {
-   "comment": {
-    "# Nothing has played here: SNESMod keeps the voice silent.": 1,
-    "# The sample's default volume, then the envelope starts over.": 1,
-    "# Volume: V * envelope * fadeout * module volume, as a 7-bit GAIN.": 1
-   },
    "duplicate": {
     "4034d7358a77": 1,
     "542b52b25272": 1,
@@ -5298,11 +4832,6 @@
    }
   },
   "scripts/targets/snes/snes_samples.gd": {
-   "comment": {
-    "# A saw with its top harmonics rolled off: rounder in the bass.": 1,
-    "# A short fade at the end, so the sample stops without a click.": 1,
-    "# High-passed noise for cymbals: the difference of neighbours.": 1
-   },
    "magic-number": {
     "0.01 | var tail : = clampf ( ( count - i ) / ( rate * 0.01 ) , 0.0 , 1.0 )": 1,
     "0.1 | v = sin ( TAU * phase ) * exp ( - t * 9.0 ) + smooth * 0.1 * exp ( - t *": 1,
@@ -5411,52 +4940,12 @@
     "8000.0 | return 8000.0 / floor ( 20480.0 / clampi ( it_tempo , 32 , 255 ) )": 1
    }
   },
-  "tests/test_advanced_edit.gd": {
-   "comment": {
-    "# A section that shares a pattern with another: shrinking copies it first.": 1,
-    "# A song written from scratch: one blank section, a copied section, notes": 1,
-    "# A tap on the note removes it.": 1,
-    "# Drag the note two steps right and one row down.": 1,
-    "# The song loops while the key is held.": 1,
-    "# from the editor and a recorded take, including chords and drums.": 1
-   }
-  },
   "tests/test_c64.gd": {
-   "comment": {
-    "# A note shorter than the hard restart can leave the next one a": 1,
-    "# A slow decay leaves the rate counter far past the fastest period; a": 1,
-    "# Hard restarts leave the level near 0.": 1,
-    "# little late; anything more is the bug back.": 1,
-    "# switch to the fastest release then waits for the counter to wrap.": 1
-   },
    "duplicate": {
     "116d225408a2": 1
    }
   },
-  "tests/test_catalog.gd": {
-   "comment": {
-    "# The built-ins only, without any packs installed on this machine.": 1
-   }
-  },
-  "tests/test_cli.gd": {
-   "comment": {
-    "# The project keeps the engines, so exporting again gives the same song.": 1
-   }
-  },
-  "tests/test_console_adaptive.gd": {
-   "comment": {
-    "# A state with a layer off silences the channels carrying only it.": 1,
-    "# Block 0 is the song as arranged.": 1,
-    "# Each block jumps back to its own loop.": 1,
-    "# Find the state named Tension, where the lead is off.": 1,
-    "# Some state writes quieter levels than the song as arranged.": 1,
-    "# The soundbank may span ROM banks; audio RAM is the tighter limit.": 1
-   }
-  },
   "tests/test_gameboy.gd": {
-   "comment": {
-    "# The last order's pattern on one channel jumps back to the loop.": 1
-   },
    "duplicate": {
     "4821c36092ad": 1
    }
@@ -5467,100 +4956,36 @@
    }
   },
   "tests/test_genesis.gd": {
-   "comment": {
-    "# 12 total level steps is 9 dB down: about 0.355 of the level.": 1,
-    "# 440 Hz for 0.2 s: about 176 sign changes.": 1,
-    "# Algorithm 0 with operators 1 to 3 silent sounds only operator 4; with": 1,
-    "# At the loop point every patch is loaded again.": 1,
-    "# operator 3 loud, it modulates 4 and the tone gets brighter.": 1
-   },
    "duplicate": {
     "06177d52db26": 2,
     "80468425a962": 1
    }
   },
   "tests/test_msx.gd": {
-   "comment": {
-    "# Through the loop and on for half the song again.": 1
-   },
    "duplicate": {
     "116d225408a2": 1,
     "5ff6184750a0": 1
    }
   },
   "tests/test_nes.gd": {
-   "comment": {
-    "# FamiStudio counts a pattern in frames of NoteLength each row: a note on": 1,
-    "# FamiStudio's NTSC tempo envelope for one frame per unit.": 1,
-    "# Row 0: 15, 10, 5, then holds 5. Row 1: stopped. Row 2: restarts.": 1,
-    "# Spot checks against FamiStudio's NTSC note table.": 1,
-    "# row 2 with a groove of 6 sits at Time 12.": 1
-   },
    "duplicate": {
     "4821c36092ad": 1
    }
   },
   "tests/test_pce.gd": {
-   "comment": {
-    "# A silent channel's frequency and noise don't matter.": 1,
-    "# Noise only works on channels 5 and 6.": 1,
-    "# The C player plays the sounds as the preview does.": 1
-   },
    "duplicate": {
     "116d225408a2": 1,
     "5ff6184750a0": 1
    }
   },
-  "tests/test_pcg32.gd": {
-   "comment": {
-    "# Output of the reference pcg32-demo for seed 42, sequence 54.": 1
-   }
-  },
-  "tests/test_similarity.gd": {
-   "comment": {
-    "# Ode to Joy's pitches with every note a different length is not a match.": 1
-   }
-  },
   "tests/test_sms.gd": {
-   "comment": {
-    "# 440 Hz for 0.2 s: about 176 sign changes.": 1,
-    "# A latch alone changes only the low bits.": 1,
-    "# A sound writes only its own channel, so the music keeps the others.": 1,
-    "# After the marker, all four volumes are written before the first wait.": 1,
-    "# Frame 0 sets every register: tone 0 (latch, data), its volume, then the": 1,
-    "# Latch tone 0 low bits, then a data byte with the high bits.": 1,
-    "# silent volumes of the other channels.": 1
-   },
    "duplicate": {
     "4821c36092ad": 1
    }
   },
   "tests/test_snes.gd": {
-   "comment": {
-    "# A one-shot sample stops at its end; echo repeats it later.": 1,
-    "# A sample at 8363 Hz plays at that rate at note 60: 8363/32000 of 4096.": 1,
-    "# Envelope 64 then down 8 a tick to the sustain level, 32.": 1,
-    "# Playing the orders gives back every row the player plays.": 1,
-    "# The first block must use filter 0, which is coarse; after it the": 1,
-    "# The full check runs in CI (tools/snes_samples.gd --check); these are": 1,
-    "# filters predict the wave closely.": 1,
-    "# smconv rounds (dy * 256 + duration / 2) / duration toward zero.": 1,
-    "# the quick ones.": 1
-   },
    "duplicate": {
     "80468425a962": 1
-   }
-  },
-  "tests/test_synth_engines.gd": {
-   "comment": {
-    "# A round trip through JSON, as a saved song makes, changes nothing.": 1,
-    "# Integer noise: the same numbers on every platform.": 1
-   }
-  },
-  "tests/test_theory.gd": {
-   "comment": {
-    "# IV in C Lydian has F natural: it keeps F's neighbour notes instead.": 1,
-    "# V in A natural minor has G#, which is not in the scale: it becomes v.": 1
    }
   },
   "tests/test_ui.gd": {
@@ -5568,16 +4993,7 @@
     "edd1268ff552": 2
    }
   },
-  "tests/test_vorbis.gd": {
-   "comment": {
-    "# Vorbis assigns 00, 01, 10, 110, 111 (stored bit-reversed).": 1
-   }
-  },
   "tools/adaptive_trace.gd": {
-   "comment": {
-    "# DOS cards: \"pc_\" and the card.": 1,
-    "# For tools/dos_filter_check.c.": 1
-   },
    "magic-number": {
     "12 | var frames : = runtime . _w ( 12 ) + 1200": 1,
     "1200 | var frames : = runtime . _w ( 12 ) + 1200": 1,
@@ -5585,12 +5001,6 @@
    }
   },
   "tools/build_theme.gd": {
-   "comment": {
-    "# Card: the rounded panels every screen is built from.": 1,
-    "# Chips, in amber for music and teal for sound effects.": 1,
-    "# Labels.": 1,
-    "# Navigation tabs and the Music / Sound FX switch.": 1
-   },
    "magic-number": {
     "0.02 | theme . set_stylebox ( \"scroll\" , type , _box ( Color ( 1 , 1 , 1 , 0.02": 1,
     "0.1 | theme . set_stylebox ( \"hover_pressed\" , type , _box ( accent . lightene": 1,
@@ -5755,9 +5165,6 @@
    }
   },
   "tools/gba_examples.gd": {
-   "comment": {
-    "# With a block of orders per state; block 0 plays as arranged.": 1
-   },
    "duplicate": {
     "249ee7a3392a": 1
    },
@@ -5777,12 +5184,6 @@
    }
   },
   "tools/md_examples.gd": {
-   "comment": {
-    "# A copy of the song per state, for main.c to switch between; the": 1,
-    "# In inc/: SGDK compiles every .c file in src/ on its own.": 1,
-    "# The README's program, plus the README's sound setup, so CI compiles both.": 1,
-    "# copies go through the XGM check too.": 1
-   },
    "duplicate": {
     "22954cdcbe28": 1
    },
@@ -5822,9 +5223,6 @@
    }
   },
   "tools/pc_examples.gd": {
-   "comment": {
-    "# With a block of orders per state; block 0 plays as arranged.": 1
-   },
    "magic-number": {
     "12 | _write ( out . path_join ( \"gus_preview.wav\" ) , ChipAudio . encode_wav_": 1,
     "12 | _write ( out . path_join ( card + \"_preview.wav\" ) , ChipAudio . encode_": 3,
@@ -5867,9 +5265,6 @@
    }
   },
   "tools/sms_examples.gd": {
-   "comment": {
-    "# The channel goes in the name, for vgm2psg's channel argument.": 1
-   },
    "duplicate": {
     "cd3d01abdbbd": 1,
     "e29d1ab363e8": 1
@@ -5884,17 +5279,6 @@
    }
   },
   "tools/snes_examples.gd": {
-   "comment": {
-    "# CI checks that smconv leaves at least this much audio RAM free.": 1,
-    "# SNESMod resets the module when the sound region changes, so the setup": 1,
-    "# Sound effects: the README's setup in a program that also plays music.": 1,
-    "# The same at Impulse Tracker's tick rate, to compare with a": 1,
-    "# The song as arranged, without the state blocks: these sounds' region": 1,
-    "# With a block of orders per state that fits; block 0 plays as arranged.": 1,
-    "# goes before spcLoad, as the README says.": 1,
-    "# takes audio RAM that the blocks would use (see the README).": 1,
-    "# tracker's playback (trackers run about 2% faster than SNESMod).": 1
-   },
    "duplicate": {
     "7900c4052d72": 1
    },
