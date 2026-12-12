@@ -52,32 +52,47 @@ class MagicNumberTest(unittest.TestCase):
 
 
 class CommentTest(unittest.TestCase):
-    def test_comment_inside_body_is_flagged(self):
-        src = "func f() -> void:\n\t# this is why\n\tpass\n"
-        self.assertEqual(rules(src), [(2, "comment")])
-
-    def test_trailing_comment_inside_body_is_flagged(self):
-        self.assertEqual(rules("func f() -> void:\n\tpass # because\n"), [(2, "comment")])
-
-    def test_headers_outside_bodies_pass(self):
-        src = "## Doc for the class.\nextends Node\n# Section\n\n## Doc.\nfunc f() -> void:\n\tpass\n"
+    def test_explanatory_comments_pass_anywhere(self):
+        src = "## Doc.\nextends Node\n# Section\nfunc f() -> void:\n\t# why the loop starts at one\n\tpass # end\n"
         self.assertEqual(rules(src), [])
 
-    def test_flag_with_issue_passes_and_without_fails(self):
-        src = "func f() -> void:\n\t# TODO(#12): split\n\t# FIXME later\n\tpass\n"
-        self.assertEqual(rules(src), [(3, "flag-issue")])
+    def test_workaround_without_link_fails_in_body_and_header(self):
+        src = "## Works around the mixer clipping.\nfunc f() -> void:\n\t# workaround for the export\n\tpass\n"
+        self.assertEqual(rules(src), [(1, "workaround-link"), (3, "workaround-link")])
+
+    def test_each_workaround_word_needs_a_link(self):
+        for words in ("work around", "work-around", "limitation", "upstream", "temporary", "temporarily",
+                      "for now", "until Godot is fixed"):
+            with self.subTest(words=words):
+                self.assertEqual(rules(f"# {words} in the importer\nextends Node\n"), [(1, "workaround-link")])
+
+    def test_workaround_with_issue_or_url_passes(self):
+        src = ("# Workaround for #12: the importer drops loops.\n"
+               "# Limitation of Godot: https://github.com/godotengine/godot/issues/1\nextends Node\n")
+        self.assertEqual(rules(src), [])
+
+    def test_hash_of_the_comment_itself_is_not_a_link(self):
+        self.assertEqual(rules("#12 workaround\nextends Node\n"), [(1, "workaround-link")])
+
+    def test_hack_fails_even_with_a_link(self):
+        src = "func f() -> void:\n\t# hacky fix, see #12\n\t# HACK(#3): skip\n\t# kludge\n\tpass\n"
+        self.assertEqual(rules(src), [(2, "hack"), (3, "hack"), (4, "hack")])
+
+    def test_words_containing_hack_pass(self):
+        self.assertEqual(rules("# hackers and shackles\nextends Node\n"), [])
+
+    def test_flag_with_issue_or_roadmap_passes_and_without_fails(self):
+        src = "func f() -> void:\n\t# TODO(#12): split\n\t# TODO(roadmap): phase 8\n\t# FIXME later\n\tpass\n"
+        self.assertEqual(rules(src), [(4, "flag-issue")])
 
     def test_lowercase_flag_without_issue_fails(self):
         self.assertEqual(rules("# todo: later\nextends Node\n"), [(1, "flag-issue")])
-
-    def test_old_gdlint_pragma_is_an_ordinary_comment(self):
-        self.assertEqual(rules("func f() -> void:\n\t# gdlint: why this is fine\n\tpass\n"), [(2, "comment")])
 
     def test_regions_pass(self):
         self.assertEqual(rules("func f() -> void:\n\t#region Setup\n\tpass\n\t#endregion\n"), [])
 
     def test_hash_inside_string_is_not_a_comment(self):
-        self.assertEqual(rules('func f() -> String:\n\treturn "#fff"\n'), [])
+        self.assertEqual(rules('func f() -> String:\n\treturn "#fff workaround"\n'), [])
 
 
 class DuplicateTest(unittest.TestCase):
@@ -160,8 +175,8 @@ class GrowthTest(unittest.TestCase):
 class UpdateBaselineTest(unittest.TestCase):
     """Runs main() --update-baseline against a temporary baseline file."""
 
-    OLD = "func f() -> void:\n\t# old\n\tpass\n"
-    NEW = "func f() -> void:\n\t# old\n\t# new one\n\tvar sneaky := 3.14159\n"
+    OLD = "func f() -> void:\n\t# old workaround\n\tpass\n"
+    NEW = "func f() -> void:\n\t# old workaround\n\t# new workaround\n\tvar sneaky := 3.14159\n"
 
     def run_main(self, src: str, *argv: str) -> int:
         with mock.patch.object(rl, "gd_files", return_value=["scripts/a.gd"]), \
@@ -184,7 +199,7 @@ class UpdateBaselineTest(unittest.TestCase):
 
     def test_accept_new_adds_only_the_named_spot(self):
         self.assertEqual(self.run_main(self.NEW, "--update-baseline", "--accept-new", "scripts/a.gd:3"), 1)
-        self.assertEqual(set(k[2] for k in rl.load_baseline()), {"# old", "# new one"})
+        self.assertEqual(set(k[2] for k in rl.load_baseline()), {"# old workaround", "# new workaround"})
         self.assertEqual(self.run_main(self.NEW), 1)
 
     def test_accept_new_rejects_a_spot_with_no_new_violation(self):

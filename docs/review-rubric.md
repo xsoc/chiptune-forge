@@ -23,7 +23,9 @@ advance what passes.
 
 1. It does what the issue asks: no more, no less.
 2. It fixes the root cause. No workarounds, special cases or suppressed
-   warnings.
+   warnings. The one exception is a workaround for a bug outside this
+   repository, such as in Godot, a library or a platform, and only with a
+   comment that links the upstream bug (rule 11).
 3. Edge cases and error paths are handled explicitly.
 4. Every state machine matches its TLA+ model, and the model checks clean.
    This applies only where a state machine exists (see
@@ -44,10 +46,15 @@ advance what passes.
 9. Statically typed, with names that describe what things are.
 10. No inline magic numbers. Tunables are named and live in one place.
     *(Linted: `magic-number`.)*
-11. Comments are only headers (doc comments, section headers) or flags.
-    A comment that explains or justifies code means the code should say it.
-    *(Linted inside function bodies: `comment`.)*
-12. No dead code, debug leftovers, or TODOs without an issue.
+11. No comment justifies a hack, a fix that does not address the root
+    cause, a dodgy fix or poor code. Fix the code instead. A comment that
+    explains a workaround or a limitation links the issue or upstream bug
+    it works around; the judge confirms that the issue is real and still
+    open. Other explanatory comments are fine.
+    *(Linted: `hack`, `workaround-link`.)*
+12. No dead code, debug leftovers, or TODOs that are not on the roadmap
+    (the README's Roadmap section) or tied to an existing issue. The judge
+    confirms that the roadmap item or issue exists and is still open.
     *(Linted: `flag-issue`.)*
 13. No needless allocations, and no per-frame work that could be
     event-driven.
@@ -89,8 +96,9 @@ runs it, and so does CI. It uses only the Python standard library.
 | Check | Rule | What it flags |
 |---|---|---|
 | `magic-number` | 10 | A number inside a function body, other than 0, 1, 2 or 0.5 in any spelling, that is not on a `const` line. Class-level declarations and default arguments are named, so they pass. The lint skips `tests/`, because most numbers there are expected values; reviewers still apply rule 10 by eye to tunables in tests, such as thresholds and block counts. |
-| `comment` | 11 | Any comment inside a function body that is not a flag or a `#region`. Comments outside function bodies are headers. |
-| `flag-issue` | 12 | A `TODO`, `FIXME`, `HACK`, `XXX` or `BUG`, in any case, without an issue, such as `# TODO(#42): split this`, or a URL. |
+| `hack` | 11 | Any comment that calls something a hack or a kludge (`hack`, `hacky`, `hacked`, `kludge`, a `HACK` flag), in any case, link or not. |
+| `workaround-link` | 11 | Any comment that mentions a workaround, a limitation, an upstream bug, or something temporary or "for now", without an issue (`#42`) or a URL. The lint only checks that a link is there. |
+| `flag-issue` | 12 | A `TODO`, `FIXME`, `XXX` or `BUG`, in any case, without an issue, such as `# TODO(#42): split this`, a URL, or `(roadmap)` for an item on the roadmap. |
 | `duplicate` | 6 | The same run of 6 non-trivial lines in two function bodies, ignoring whitespace and comments. |
 
 Code that was written before the rubric has its violations listed in
@@ -109,8 +117,9 @@ acceptable, the author adds just that one with
 `--update-baseline --accept-new path/to/file.gd:LINE`, and the pull request
 carries the `baseline-growth` label, which CI reads.
 
-The lint cannot judge a comment above a declaration, or code that repeats
-an idea in different words. Reviewers still check rules 6, 10 and 11 by eye.
+The lint cannot tell whether a comment justifies poor code in other words,
+whether a linked issue is real and open, or whether code repeats an idea in
+different words. Reviewers still check rules 6, 10, 11 and 12 by eye.
 
 ## State machines
 
