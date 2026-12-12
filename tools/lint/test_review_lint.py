@@ -61,32 +61,52 @@ class CommentTest(unittest.TestCase):
         self.assertEqual(rules(src), [(1, "workaround-link"), (3, "workaround-link")])
 
     def test_each_workaround_word_needs_a_link(self):
-        for words in ("work around", "work-around", "limitation", "upstream", "temporary", "temporarily",
-                      "for now", "until Godot is fixed"):
+        for words in ("work around", "work-around", "works round", "limitation", "upstream bug", "Godot bug",
+                      "temporary fix", "temporarily", "for now", "until Godot is fixed"):
             with self.subTest(words=words):
                 self.assertEqual(rules(f"# {words} in the importer\nextends Node\n"), [(1, "workaround-link")])
 
-    def test_workaround_with_issue_or_url_passes(self):
-        src = ("# Workaround for #12: the importer drops loops.\n"
+    def test_workaround_with_issue_or_issue_url_passes(self):
+        src = ("# Workaround (#12): the importer drops loops.\n"
+               "# Works around issue #7 in the mixer.\n"
                "# Limitation of Godot: https://github.com/godotengine/godot/issues/1\nextends Node\n")
         self.assertEqual(rules(src), [])
+
+    def test_channel_numbers_and_other_urls_are_not_links(self):
+        src = "# Workaround for pulse #2 clicking.\n# Limitation, see https://example.com/notes\nextends Node\n"
+        self.assertEqual(rules(src), [(1, "workaround-link"), (2, "workaround-link")])
 
     def test_hash_of_the_comment_itself_is_not_a_link(self):
         self.assertEqual(rules("#12 workaround\nextends Node\n"), [(1, "workaround-link")])
 
+    def test_ordinary_dsp_words_pass(self):
+        src = "# Temporary buffer for the mix.\n# The upstream oscillator feeds this filter.\n# The SID's ADSR bug.\nextends Node\n"
+        self.assertEqual(rules(src), [])
+
     def test_hack_fails_even_with_a_link(self):
-        src = "func f() -> void:\n\t# hacky fix, see #12\n\t# HACK(#3): skip\n\t# kludge\n\tpass\n"
-        self.assertEqual(rules(src), [(2, "hack"), (3, "hack"), (4, "hack")])
+        src = "func f() -> void:\n\t# hacky fix, see (#12)\n\t# HACK(#3): skip\n\t# kludge\n\t# bodge\n\tpass\n"
+        self.assertEqual(rules(src), [(2, "hack"), (3, "hack"), (4, "hack"), (5, "hack")])
 
     def test_words_containing_hack_pass(self):
         self.assertEqual(rules("# hackers and shackles\nextends Node\n"), [])
 
     def test_flag_with_issue_or_roadmap_passes_and_without_fails(self):
-        src = "func f() -> void:\n\t# TODO(#12): split\n\t# TODO(roadmap): phase 8\n\t# FIXME later\n\tpass\n"
-        self.assertEqual(rules(src), [(4, "flag-issue")])
+        src = ("func f() -> void:\n\t# TODO(#12): split\n\t# TODO(roadmap: MIDI export): wire up\n"
+               "\t# TODO(roadmap): anything\n\t# FIXME later\n\tpass\n")
+        self.assertEqual(rules(src), [(4, "flag-issue"), (5, "flag-issue")])
 
     def test_lowercase_flag_without_issue_fails(self):
         self.assertEqual(rules("# todo: later\nextends Node\n"), [(1, "flag-issue")])
+
+    def test_commented_out_code_fails(self):
+        src = ("func f() -> void:\n\t# var gain := level * 3\n\t# apu.write(0x40, 0)\n\t# return\n"
+               "\t# if muted:\n\tpass\n")
+        self.assertEqual(rules(src), [(2, "commented-code"), (3, "commented-code"), (4, "commented-code"), (5, "commented-code")])
+
+    def test_prose_and_doc_comment_examples_are_not_code(self):
+        src = ("## Example: var song := forge.make(seed)\nfunc f() -> void:\n\t# return early when muted\n"
+               "\t# for each channel, mix the voices\n\tpass\n")
+        self.assertEqual(rules(src), [])
 
     def test_regions_pass(self):
         self.assertEqual(rules("func f() -> void:\n\t#region Setup\n\tpass\n\t#endregion\n"), [])

@@ -23,9 +23,8 @@ advance what passes.
 
 1. It does what the issue asks: no more, no less.
 2. It fixes the root cause. No workarounds, special cases or suppressed
-   warnings. The one exception is a workaround for a bug outside this
-   repository, such as in Godot, a library or a platform, and only with a
-   comment that links the upstream bug (rule 11).
+   warnings. How this fits with rule 11's linked workarounds is pending the
+   project owner's decision.
 3. Edge cases and error paths are handled explicitly.
 4. Every state machine matches its TLA+ model, and the model checks clean.
    This applies only where a state machine exists (see
@@ -55,7 +54,7 @@ advance what passes.
 12. No dead code, debug leftovers, or TODOs that are not on the roadmap
     (the README's Roadmap section) or tied to an existing issue. The judge
     confirms that the roadmap item or issue exists and is still open.
-    *(Linted: `flag-issue`.)*
+    *(Linted: `flag-issue`, `commented-code`.)*
 13. No needless allocations, and no per-frame work that could be
     event-driven.
 
@@ -96,9 +95,10 @@ runs it, and so does CI. It uses only the Python standard library.
 | Check | Rule | What it flags |
 |---|---|---|
 | `magic-number` | 10 | A number inside a function body, other than 0, 1, 2 or 0.5 in any spelling, that is not on a `const` line. Class-level declarations and default arguments are named, so they pass. The lint skips `tests/`, because most numbers there are expected values; reviewers still apply rule 10 by eye to tunables in tests, such as thresholds and block counts. |
-| `hack` | 11 | Any comment that calls something a hack or a kludge (`hack`, `hacky`, `hacked`, `kludge`, a `HACK` flag), in any case, link or not. |
-| `workaround-link` | 11 | Any comment that mentions a workaround, a limitation, an upstream bug, or something temporary or "for now", without an issue (`#42`) or a URL. The lint only checks that a link is there. |
-| `flag-issue` | 12 | A `TODO`, `FIXME`, `XXX` or `BUG`, in any case, without an issue, such as `# TODO(#42): split this`, a URL, or `(roadmap)` for an item on the roadmap. |
+| `hack` | 11 | Any comment that calls something a hack, kludge, bodge or band-aid (a `HACK` flag too), in any case, link or not. |
+| `workaround-link` | 11 | Any comment that mentions a workaround, a limitation, an upstream, Godot, engine, library, driver or browser bug, a temporary fix, or something "for now", without an issue link: `(#42)`, `issue #42`, or a URL to an issue or bug tracker. A bare `#2` is not a link, because comments number channels. The lint only checks that a link is there. |
+| `flag-issue` | 12 | A `TODO`, `FIXME`, `XXX` or `BUG`, in any case, without an issue, such as `# TODO(#42): split this`, a URL, or a named roadmap item, such as `# TODO(roadmap: MIDI export)`. |
+| `commented-code` | 12 | A plain `#` comment that reads as a GDScript statement: a `var` or `const` declaration, `:=`, a call, a bare `return`, or an `if`/`for`/`while`/`match`/`func` line ending in `:`. `##` doc comments may show code examples. |
 | `duplicate` | 6 | The same run of 6 non-trivial lines in two function bodies, ignoring whitespace and comments. |
 
 Code that was written before the rubric has its violations listed in
