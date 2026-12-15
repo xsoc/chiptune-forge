@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs every check a pull request must pass (rubric rule 16): the review
-# lint, its own tests, and the Godot test suite. CI runs this same script.
+# lint, its own tests, the Git LFS check, and the Godot test suite. CI runs this same script.
 #
 #   ./check_all.sh             everything
 #   ./check_all.sh --lint      lint only (no Godot needed)
@@ -23,6 +23,9 @@ python3 -m unittest discover -s tools/lint -p 'test_*.py'
 
 echo "== Review lint"
 python3 tools/lint/review_lint.py
+
+echo "== Git LFS"
+python3 tools/lint/lfs_check.py
 
 LINT_BASE="${LINT_BASE-origin/main}"
 if [[ -n "$LINT_BASE" ]] && git rev-parse --verify -q "$LINT_BASE" > /dev/null; then

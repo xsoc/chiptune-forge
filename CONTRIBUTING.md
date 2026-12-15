@@ -49,6 +49,14 @@ Pass a name to run some of them: `-s tests/run_tests.gd -- test_sfx`.
 When a change to generated output is intended, rewrite the golden files with
 `-- --update-golden`, check the diff, and commit them.
 
+## Big files
+
+Images, fonts, audio, video and zip files go through Git LFS; see
+`.gitattributes` for the list. Install [git-lfs](https://git-lfs.com) and run
+`git lfs install` once before you clone or commit, or the app will see LFS
+pointer files instead of the real assets. `check_all.sh` fails if one of these
+files is committed without LFS.
+
 ## Reviews
 
 Every pull request is reviewed against
