@@ -61,23 +61,32 @@ class CommentTest(unittest.TestCase):
         self.assertEqual(rules(src), [(1, "workaround-link"), (3, "workaround-link")])
 
     def test_each_workaround_word_needs_a_link(self):
-        for words in ("work around", "work-around", "works round", "limitation", "upstream bug", "Godot bug",
+        for words in ("work around", "work-around", "works round", "upstream bug", "Godot bug",
                       "temporary fix", "temporarily", "for now", "until Godot is fixed"):
             with self.subTest(words=words):
                 self.assertEqual(rules(f"# {words} in the importer\nextends Node\n"), [(1, "workaround-link")])
+        self.assertEqual(rules("# limitation of the importer\nextends Node\n"), [(1, "limitation-link")])
 
-    def test_workaround_with_issue_or_issue_url_passes(self):
+    def test_workaround_with_upstream_bug_url_passes(self):
+        src = "# Works around https://github.com/godotengine/godot/issues/1 in the importer.\nextends Node\n"
+        self.assertEqual(rules(src), [])
+
+    def test_workaround_for_this_repos_own_issue_fails(self):
         src = ("# Workaround (#12): the importer drops loops.\n"
-               "# Works around issue #7 in the mixer.\n"
+               "# Works around https://github.com/xsoc/chiptune-forge/issues/7 for now.\nextends Node\n")
+        self.assertEqual(rules(src), [(1, "workaround-link"), (2, "workaround-link")])
+
+    def test_limitation_with_issue_or_upstream_url_passes(self):
+        src = ("# Limitation (#12): one loop point.\n# Limitation, issue #7.\n"
                "# Limitation of Godot: https://github.com/godotengine/godot/issues/1\nextends Node\n")
         self.assertEqual(rules(src), [])
 
     def test_channel_numbers_and_other_urls_are_not_links(self):
-        src = "# Workaround for pulse #2 clicking.\n# Limitation, see https://example.com/notes\nextends Node\n"
-        self.assertEqual(rules(src), [(1, "workaround-link"), (2, "workaround-link")])
+        src = "# Limitation on pulse #2 clicking.\n# Limitation, see https://example.com/notes\nextends Node\n"
+        self.assertEqual(rules(src), [(1, "limitation-link"), (2, "limitation-link")])
 
     def test_hash_of_the_comment_itself_is_not_a_link(self):
-        self.assertEqual(rules("#12 workaround\nextends Node\n"), [(1, "workaround-link")])
+        self.assertEqual(rules("#12 limitation\nextends Node\n"), [(1, "limitation-link")])
 
     def test_ordinary_dsp_words_pass(self):
         src = "# Temporary buffer for the mix.\n# The upstream oscillator feeds this filter.\n# The SID's ADSR bug.\nextends Node\n"

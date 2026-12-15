@@ -38,12 +38,17 @@ LINK_RE = re.compile(
     re.IGNORECASE,
 )
 HACK_RE = re.compile(r"\b(hacks?|hacky|hacked|kludges?|kludgy|bodges?|bodged|band-?aids?)\b", re.IGNORECASE)
+UPSTREAM_LINK_RE = re.compile(
+    r"https?://(?!(www\.)?github\.com/xsoc/chiptune-forge\b)\S*(issues?|bugs?|pull|show_bug|tickets?)\b",
+    re.IGNORECASE,
+)
 WORKAROUND_RE = re.compile(
-    r"\b(works?[- ]?arounds?|worked around|working around|works? round|worked round|limitations?|"
+    r"\b(works?[- ]?arounds?|worked around|working around|works? round|worked round|"
     r"upstream (bugs?|issues?)|(godot|engine|library|driver|browser) bugs?|"
     r"temporary (fix|workaround|solution)|temporarily|for now|until .{0,40}\bfixed)\b",
     re.IGNORECASE,
 )
+LIMITATION_RE = re.compile(r"\blimitations?\b", re.IGNORECASE)
 CODE_COMMENT_RE = re.compile(
     r"^(if|elif|for|while|match|func)\b.*:$|^(else|pass)\s*:?$|^(var|const)\s+\w+\s*(:|=)|"
     r":=|^return(\s+\S*[\W\d]\S*)?$|^[A-Za-z_][\w.]*\(.*\)$"
@@ -218,9 +223,13 @@ def check_comments(path: str, comments: list[Token]) -> list[Violation]:
             if not FLAG_ISSUE_RE.search(body):
                 found.append(Violation(path, tok.line, "flag-issue", text,
                                        "flag must cite an issue or a roadmap item: TODO(#123) or TODO(roadmap: item)"))
-        elif WORKAROUND_RE.search(body) and not LINK_RE.search(body):
-            found.append(Violation(path, tok.line, "workaround-link", text,
-                                   "workaround or limitation must link its issue or upstream bug: (#123) or an issue URL"))
+        elif WORKAROUND_RE.search(body):
+            if not UPSTREAM_LINK_RE.search(body):
+                found.append(Violation(path, tok.line, "workaround-link", text,
+                                       "a workaround is only for a bug outside this repo: link the upstream bug's URL"))
+        elif LIMITATION_RE.search(body) and not LINK_RE.search(body):
+            found.append(Violation(path, tok.line, "limitation-link", text,
+                                   "limitation must link its issue or upstream bug: (#123) or an issue URL"))
         elif is_commented_code(text):
             found.append(Violation(path, tok.line, "commented-code", text,
                                    "commented-out code: delete it, git keeps the history"))
