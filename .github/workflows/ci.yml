@@ -19,6 +19,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          lfs: true
       - uses: ./.github/actions/setup-godot
       - name: Fetch the base branch for the lint baseline check
         if: github.event_name == 'pull_request'
@@ -34,6 +36,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          lfs: true
       - uses: ./.github/actions/setup-godot
       - name: Write tables and the traces the GDScript runtime plays
         run: |
@@ -67,6 +71,8 @@ jobs:
       GBDK_VERSION: 4.4.0
     steps:
       - uses: actions/checkout@v4
+        with:
+          lfs: true
       - uses: ./.github/actions/setup-godot
       - name: Install RGBDS, GBDK and PyBoy
         run: |
@@ -119,6 +125,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          lfs: true
       - uses: ./.github/actions/setup-godot
       - name: Install FamiStudio
         env:
@@ -202,6 +210,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          lfs: true
       - uses: actions/checkout@v4
         with:
           repository: sverx/PSGlib
@@ -272,6 +282,8 @@ jobs:
       SGDK_IMAGE: ghcr.io/stephane-d/sgdk@sha256:b0bb8a7171f8dcbf1625685b3a839d23c5c32000019a2023d0e039dd6eadcf31
     steps:
       - uses: actions/checkout@v4
+        with:
+          lfs: true
       - uses: actions/checkout@v4
         with:
           repository: ValleyBell/libvgm
@@ -343,6 +355,8 @@ jobs:
       PVSNESLIB_TAG: 4.7.1
     steps:
       - uses: actions/checkout@v4
+        with:
+          lfs: true
       - uses: ./.github/actions/setup-godot
       - name: Install PVSnesLib, libopenmpt and stable-retro
         env:
@@ -416,6 +430,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          lfs: true
       - uses: actions/checkout@v4
         with:
           repository: pce-devel/huc
@@ -468,6 +484,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          lfs: true
       - uses: actions/checkout@v4
         with:
           repository: ValleyBell/libvgm
@@ -534,6 +552,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          lfs: true
       - uses: ./.github/actions/setup-godot
       - name: Install cc65 and sidplayfp
         run: |
@@ -587,6 +607,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          lfs: true
       - uses: actions/checkout@v4
         with:
           repository: ValleyBell/libvgm
@@ -661,6 +683,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          lfs: true
       - uses: ./.github/actions/setup-godot
       - name: Install devkitARM, libopenmpt and stable-retro
         run: |
@@ -720,6 +744,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          lfs: true
       - name: Build the image
         run: docker build -t chiptune-forge .
       - name: Run the example manifest
@@ -786,6 +812,8 @@ jobs:
             artifact: chiptune-forge-android
     steps:
       - uses: actions/checkout@v4
+        with:
+          lfs: true
       - uses: ./.github/actions/setup-godot
         with:
           templates: 'true'
@@ -850,6 +878,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          lfs: true
       - uses: ./.github/actions/setup-godot
         with:
           templates: 'true'
@@ -903,6 +933,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          lfs: true
       - uses: ./.github/actions/setup-godot
       - name: Install a virtual display
         run: |
@@ -969,6 +1001,8 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          lfs: true
       - uses: actions/download-artifact@v4
         with:
           path: artifacts
