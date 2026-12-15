@@ -1,21 +1,31 @@
 #!/usr/bin/env python3
 """Fails when a file that .gitattributes sends to Git LFS is not an LFS pointer.
 
-Reads the git index, so it checks what is staged and committed. Files listed
-in lfs_pre_existing.txt may stay out of LFS while their content is unchanged.
-Standard library only.
+Reads the git index, so it checks what is staged and committed. Standard
+library only.
 """
 
 from __future__ import annotations
 
+import re
 import subprocess
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-PRE_EXISTING = Path(__file__).resolve().with_name("lfs_pre_existing.txt")
-POINTER_PREFIX = b"version https://git-lfs.github.com/spec/v1\n"
 LFS_FILTER = "lfs"
+GITLINK_MODE = "160000"
+# git-lfs writes pointers under 1024 bytes, and readers reject larger ones.
+POINTER_MAX_BYTES = 1024
+POINTER_RE = re.compile(
+    rb"version https://git-lfs\.github\.com/spec/v1\n"
+    rb"(?:[a-z0-9.-]+ [^\n]*\n)*?"
+    rb"oid sha256:[0-9a-f]{64}\n"
+    rb"size [0-9]+\n"
+    rb"(?:[a-z0-9.-]+ [^\n]*\n)*\Z"
+)
+# git check-attr -z prints each answer as three fields: path, attribute, value.
+CHECK_ATTR_FIELDS = 3
 
 
 def git(repo: Path, args: list[str], stdin: bytes = b"") -> bytes:
@@ -24,14 +34,19 @@ def git(repo: Path, args: list[str], stdin: bytes = b"") -> bytes:
     ).stdout
 
 
-def index_blobs(repo: Path) -> dict[str, str]:
-    """Path to blob sha for every file in the index."""
-    blobs: dict[str, str] = {}
+def index_blobs(repo: Path) -> dict[str, list[str]]:
+    """Path to the blob shas in the index (more than one during a conflict).
+
+    Submodules (gitlinks) are left out: they point at commits, not blobs.
+    """
+    blobs: dict[str, list[str]] = {}
     for record in git(repo, ["ls-files", "-s", "-z"]).split(b"\0"):
         if not record:
             continue
         meta, path = record.decode().split("\t", 1)
-        blobs[path] = meta.split()[1]
+        mode, blob = meta.split()[:2]
+        if mode != GITLINK_MODE:
+            blobs.setdefault(path, []).append(blob)
     return blobs
 
 
@@ -41,36 +56,29 @@ def lfs_paths(repo: Path, paths: list[str]) -> list[str]:
         return []
     out = git(repo, ["check-attr", "-z", "--stdin", "filter"], "\0".join(paths).encode())
     fields = out.decode().split("\0")
-    # -z output is path, attribute, value triples.
-    return [fields[i] for i in range(0, len(fields) - 2, 3) if fields[i + 2] == LFS_FILTER]
+    answers = len(fields) // CHECK_ATTR_FIELDS
+    return [
+        fields[i * CHECK_ATTR_FIELDS]
+        for i in range(answers)
+        if fields[i * CHECK_ATTR_FIELDS + 2] == LFS_FILTER
+    ]
 
 
-def is_pointer(repo: Path, blob: str) -> bool:
-    return git(repo, ["cat-file", "blob", blob]).startswith(POINTER_PREFIX)
+def is_pointer(content: bytes) -> bool:
+    return len(content) < POINTER_MAX_BYTES and POINTER_RE.match(content) is not None
 
 
-def read_pre_existing(text: str) -> set[tuple[str, str]]:
-    """(blob, path) pairs from lfs_pre_existing.txt; # lines are notes."""
-    pairs: set[tuple[str, str]] = set()
-    for line in text.splitlines():
-        line = line.strip()
-        if line and not line.startswith("#"):
-            blob, path = line.split(" ", 1)
-            pairs.add((blob, path))
-    return pairs
-
-
-def violations(repo: Path, allowed: set[tuple[str, str]]) -> list[str]:
+def violations(repo: Path) -> list[str]:
     blobs = index_blobs(repo)
     return sorted(
         path
         for path in lfs_paths(repo, sorted(blobs))
-        if (blobs[path], path) not in allowed and not is_pointer(repo, blobs[path])
+        if not all(is_pointer(git(repo, ["cat-file", "blob", blob])) for blob in blobs[path])
     )
 
 
 def main() -> int:
-    bad = violations(ROOT, read_pre_existing(PRE_EXISTING.read_text()))
+    bad = violations(ROOT)
     if not bad:
         print("lfs check: every LFS-tracked file is a pointer")
         return 0

@@ -1,8 +1,6 @@
 * text=auto eol=lf
 
-# Big binary files go to Git LFS. Files committed before LFS stay in normal
-# history and move to LFS the next time they change; tools/lfs_check.py
-# lists them and fails if any other matching file is not an LFS pointer.
+# Big binary files go through Git LFS (checked by tools/lint/lfs_check.py).
 *.png filter=lfs diff=lfs merge=lfs -text
 *.jpg filter=lfs diff=lfs merge=lfs -text
 *.jpeg filter=lfs diff=lfs merge=lfs -text

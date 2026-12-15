@@ -1,7 +1,8 @@
 name: Set up Godot
 description: >
   Installs the official Godot editor for Linux (version from the workflow's
-  GODOT_VERSION) and puts `godot` on the PATH. Optionally adds the export
+  GODOT_VERSION) and puts `godot` on the PATH. Fetches the repo's Git LFS
+  files first, since Godot imports them. Optionally adds the export
   templates and Android export settings.
 inputs:
   templates:
@@ -15,6 +16,9 @@ inputs:
 runs:
   using: composite
   steps:
+    - name: Fetch Git LFS files
+      shell: bash
+      run: git lfs pull
     - name: Install Godot ${{ env.GODOT_VERSION }}
       shell: bash
       env:

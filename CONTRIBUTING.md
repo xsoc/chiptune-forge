@@ -55,9 +55,7 @@ Images, fonts, audio, video and zip files go through Git LFS; see
 `.gitattributes` for the list. Install [git-lfs](https://git-lfs.com) and run
 `git lfs install` once before you clone or commit, or the app will see LFS
 pointer files instead of the real assets. `check_all.sh` fails if one of these
-files is committed without LFS. Files committed before the project used LFS
-are listed in `tools/lint/lfs_pre_existing.txt` and move to LFS the next time
-they change.
+files is committed without LFS.
 
 ## Reviews
 
